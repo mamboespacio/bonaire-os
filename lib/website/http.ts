@@ -4,11 +4,17 @@ import { assetIdPattern, widths } from './content';
 
 export const privateHeaders = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' };
 
+export class WebsiteSetupError extends ApiError {
+  constructor(message: string) {
+    super(503, message);
+  }
+}
+
 export function apiFailure(error: unknown) {
   const status = error instanceof ApiError ? error.status : 500;
-  const message = error instanceof ApiError && status < 500
+  const message = error instanceof WebsiteSetupError || (error instanceof ApiError && status < 500)
     ? error.message : 'No se pudo completar la operación de Website. Revisá la configuración y permisos de Drive.';
-  if (status >= 500) console.error('Website: error de configuración o acceso a Drive.');
+  if (status >= 500) console.error(error instanceof WebsiteSetupError ? error.message : 'Website: error de configuración o acceso a Drive.');
   return Response.json({ error: message }, { status, headers: privateHeaders });
 }
 
