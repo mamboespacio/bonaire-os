@@ -1,6 +1,7 @@
 import { createSign, randomUUID } from 'node:crypto';
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { ApiError, drive, google } from '../google';
+import { WebsiteSetupError } from './http';
 import { parseContent, slots, widths, type WebsiteContent, type Width } from './content';
 
 const folderMime = 'application/vnd.google-apps.folder';
@@ -19,18 +20,38 @@ export function validId(id: unknown): id is string {
   return typeof id === 'string' && driveId.test(id);
 }
 
-export function folderId(name: 'BONAIRE_FOLDER_ID' | 'BONAIRE_CMS_DRAFT_FOLDER_ID' | 'BONAIRE_CMS_PUBLIC_FOLDER_ID') {
+type FolderVariable = 'BONAIRE_FOLDER_ID' | 'BONAIRE_CMS_DRAFT_FOLDER_ID' | 'BONAIRE_CMS_PUBLIC_FOLDER_ID';
+
+export function folderId(name: FolderVariable) {
   const id = process.env[name];
-  if (!validId(id)) throw new ApiError(503, `Configurá ${name} para usar Website.`);
+  if (!validId(id)) throw new WebsiteSetupError(`Configurá ${name} en Vercel con el ID de la carpeta de Drive, sin la URL completa. Aplicá la variable al Preview de staging y redesplegá.`);
   const configured = [
     process.env.BONAIRE_FOLDER_ID,
     process.env.BONAIRE_CMS_DRAFT_FOLDER_ID,
     process.env.BONAIRE_CMS_PUBLIC_FOLDER_ID,
   ].filter(Boolean);
   if (new Set(configured).size !== configured.length) {
-    throw new ApiError(503, 'Usá tres carpetas distintas para Sandbox, borradores y publicaciones.');
+    throw new WebsiteSetupError('Usá tres carpetas distintas para Sandbox, borradores y publicaciones.');
   }
   return id;
+}
+
+export async function requireEditorFolder(token: string, id: string, variable: FolderVariable) {
+  type EditorFolder = DriveFile & { capabilities?: { canAddChildren?: boolean } };
+  try {
+    const file = await google<EditorFolder>(token, `${drive}/${id}?supportsAllDrives=true&fields=id,mimeType,trashed,capabilities(canAddChildren)`);
+    if (file.trashed || file.mimeType !== folderMime) {
+      throw new WebsiteSetupError(`El ID de ${variable} debe apuntar a una carpeta activa de Drive.`);
+    }
+    if (file.capabilities?.canAddChildren !== true) {
+      throw new WebsiteSetupError(`Tu cuenta de Google necesita permiso de edición en la carpeta de ${variable}.`);
+    }
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+      throw new WebsiteSetupError(`Drive no encuentra la carpeta de ${variable} o tu cuenta no tiene acceso. Revisá el ID y compartí la carpeta con tu cuenta como editora.`);
+    }
+    throw error;
+  }
 }
 
 export async function photoEntry(token: string, id: string, wantFolder: boolean) {
@@ -142,7 +163,7 @@ export async function publicationReader() {
   if (readerToken && readerToken.expires > Date.now()) return readerToken.token;
   const email = process.env.BONAIRE_CMS_READER_EMAIL;
   const key = process.env.BONAIRE_CMS_READER_PRIVATE_KEY;
-  if (!email || !key) throw new ApiError(503, 'Falta configurar la cuenta de lectura de Website.');
+  if (!email || !key) throw new WebsiteSetupError('Para publicar, configurá BONAIRE_CMS_READER_EMAIL y BONAIRE_CMS_READER_PRIVATE_KEY en el Preview de staging.');
   const now = Math.floor(Date.now() / 1000);
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const endpoint = 'https://oauth2.googleapis.com/token';

@@ -3,7 +3,7 @@ import { ApiError, tokenFor } from '../../../lib/google';
 import { initialContent, parseContent, slots, widths } from '../../../lib/website/content';
 import { apiFailure, jsonAction, privateHeaders, webp } from '../../../lib/website/http';
 import { optimizePhoto, photoPreview } from '../../../lib/website/optimize';
-import { browsePhotos, findVariant, folderId, publish, readRevision, saveRevision, validId } from '../../../lib/website/storage';
+import { browsePhotos, findVariant, folderId, publish, readRevision, requireEditorFolder, saveRevision, validId } from '../../../lib/website/storage';
 
 export const maxDuration = 60;
 
@@ -22,8 +22,18 @@ export async function GET(req: NextRequest) {
       const data = await browsePhotos(token, parent, query.get('page') ?? undefined);
       return Response.json(data, { headers: privateHeaders });
     }
-    const draft = await readRevision(token, folderId('BONAIRE_CMS_DRAFT_FOLDER_ID'), 'draft');
-    const published = await readRevision(token, folderId('BONAIRE_CMS_PUBLIC_FOLDER_ID'), 'published');
+    const draftVariable = 'BONAIRE_CMS_DRAFT_FOLDER_ID';
+    const publishedVariable = 'BONAIRE_CMS_PUBLIC_FOLDER_ID';
+    const draftFolder = folderId(draftVariable);
+    const publishedFolder = folderId(publishedVariable);
+    await Promise.all([
+      requireEditorFolder(token, draftFolder, draftVariable),
+      requireEditorFolder(token, publishedFolder, publishedVariable),
+    ]);
+    const [draft, published] = await Promise.all([
+      readRevision(token, draftFolder, 'draft'),
+      readRevision(token, publishedFolder, 'published'),
+    ]);
     return Response.json({
       content: draft?.content ?? published?.content ?? initialContent,
       revision: draft?.id ?? null, publishedAt: published?.date ?? null,
