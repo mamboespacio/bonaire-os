@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, { params }: Context) {
     }
     const current = await latestBrochure(token, event.id);
     if (input.revision !== (current?.id ?? null)) throw new ApiError(409, 'Hay una versión más reciente. Recargá antes de guardar.');
-    const saved = await upload(token, event.id, brochureFileName, 'application/json', Buffer.from(JSON.stringify(content)), { bonaire: 'event-brochure' });
+    const saved = await upload(token, brochureFileName, 'application/json', Buffer.from(JSON.stringify(content)), { parent: event.id, properties: { bonaire: 'event-brochure' } });
     return Response.json({ content, revision: saved.id }, { headers: privateHeaders });
   } catch (error) {
     return apiFailure(error, 'No se pudo guardar el brochure en Drive. Revisá el permiso de edición de la carpeta del evento.');

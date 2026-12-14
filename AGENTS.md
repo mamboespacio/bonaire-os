@@ -34,3 +34,6 @@ Before merging, sign in with a Sandbox editor, open the Website module, pick a p
 The current release prioritizes the individual event brochure. Creating an event creates its Drive folder. Keep automatic spreadsheet creation paused. Existing operational files remain accessible under Documentos operativos.
 
 The editor at `/os/events/[id]/brochure` stores presentation data as versioned `brochure.evento.json` files inside the event folder. It requires NextAuth and the user's existing Drive access. Only the presentation fields enter the print layout. Export uses the browser print dialog with the dedicated print stylesheet. The brochure is shared by exporting the PDF. The general public brochure stays at `/brochure`.
+
+
+Presentaciones at `/os/presentations` is a standalone workspace. It uses a dedicated `Presentaciones` folder created under the existing `BONAIRE_FOLDER_ID` when the first presentation is created. Presentation files and event spreadsheets remain independent. The event brochure route continues to open brochures saved with an event.
