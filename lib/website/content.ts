@@ -73,6 +73,6 @@ export function parseContent(value: unknown): WebsiteContent {
   return content;
 }
 
-export function mediaPath(asset: string, width: Width, preview: boolean) {
-  return `/api/${preview ? 'website' : 'site'}/media/${asset}/${width}`;
+export function mediaPath(asset: string, width: Width) {
+  return `/api/site/media/${asset}/${width}`;
 }

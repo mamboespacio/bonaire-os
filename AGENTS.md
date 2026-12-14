@@ -12,19 +12,18 @@ Bonaire OS is the Next.js and TypeScript website and internal workspace for a sm
 
 ## Website Sandbox configuration
 
-Use separate private sibling folders for drafts and releases under the Sandbox. Use separate folders and variables per deployment tier so a Vercel Preview cannot publish to production.
+Use one private Website releases folder under the Sandbox. Use separate release folders and variables per deployment tier so a Vercel Preview cannot publish to production.
 
 | Server variable | Purpose |
 | --- | --- |
 | `BONAIRE_FOLDER_ID` | Sandbox root for browsing original photos. |
-| `BONAIRE_CMS_DRAFT_FOLDER_ID` | Dedicated folder editable by authorized team accounts. |
 | `BONAIRE_CMS_PUBLIC_FOLDER_ID` | Dedicated releases folder editable by authorized team accounts. Share this folder with the service account as Viewer. Keep the folder private in Drive. |
 | `BONAIRE_CMS_READER_EMAIL` | Dedicated service account with Drive API enabled in its Google Cloud project. Give it access to the releases folder only. |
 | `BONAIRE_CMS_READER_PRIVATE_KEY` | Private key supplied via server environment settings. Supports PEM with literal newlines or escaped newlines. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `ALLOWED_EMAILS` | Existing Google OAuth and server-side allowlist. Register the exact preview callback URL in Google Cloud. |
 
-The app writes with the existing signed-in user's OAuth session. The landing reads the releases folder as the service account, with a read-only token and no user session. Names in Drive can repeat. The editor saves each revision as a new `homepage.draft.json` and publishes the exact saved revision as a new `homepage.published.json`. The newest publication wins. Preserve this behavior if editing storage code. Drive offers no transaction that spans independent files. Publishing copies all WebP variants before writing the release JSON. Draft and release folders retain previous revisions and any derivatives left by interrupted operations.
+The editor loads the latest publication. Edits stay in the browser until the user confirms publication. The app writes with the existing signed-in user's OAuth session. The landing reads the releases folder as the service account, with a read-only token and no user session. Publishing generates any missing WebP variants first, then appends a `homepage.published.json` revision using the existing schema. The newest publication wins. Drive offers no transaction spanning independent files. A failed publish leaves the current publication in place and may leave derivatives for a retry. Older draft files are retained in Drive if they exist. The editor does not load them.
 
 Sharp auto-orients sources and writes 1920, 1200 and 480 px WebPs without source metadata. Original files stay untouched. Media routes resolve only generated variants. The public route also requires a reference in the current published JSON. Published HTML uses the existing bundled copy before the first release or when Drive is unavailable. Publication invalidates the manifest cache. Public browser image caches expire within 60 seconds.
 
-Before merging, sign in with a Sandbox editor, open the Website module, pick a photo from a subfolder, edit ES and EN, save, and open the private preview. Check that anonymous requests cannot read drafts or their WebPs. Publish and confirm that both locales and the responsive variants are visible from an anonymous session on the preview deployment.
+Before merging, sign in with a Sandbox editor, open the Website module, pick a photo from a subfolder, edit ES and EN, and confirm that the current landing stays the same until publishing. Publish and confirm both locales and the responsive variants on the preview deployment. Verify that anonymous requests cannot browse or preview originals.
