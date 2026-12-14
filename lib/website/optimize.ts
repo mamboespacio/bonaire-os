@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { ApiError } from '../google';
 import { widths } from './content';
-import { download, findVariant, folderId, photoEntry, photoLimit, writeVariant } from './storage';
+import { download, findVariant, photoEntry, photoLimit, writeVariant } from './storage';
 
 async function sourcePhoto(token: string, id: string) {
   const photo = await photoEntry(token, id, false);
@@ -20,10 +20,9 @@ export async function photoPreview(token: string, id: string) {
   return webp(await sourcePhoto(token, id), 480);
 }
 
-export async function optimizePhoto(token: string, id: string) {
+export async function optimizePhoto(token: string, folder: string, id: string) {
   const bytes = await sourcePhoto(token, id);
   const asset = createHash('sha256').update('bonaire-variant-v1\0').update(bytes).digest('hex');
-  const folder = folderId('BONAIRE_CMS_DRAFT_FOLDER_ID');
   for (const width of widths) {
     if (await findVariant(token, folder, asset, width)) continue;
     const optimized = await webp(bytes, width);

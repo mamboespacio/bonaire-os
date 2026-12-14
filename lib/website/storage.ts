@@ -2,7 +2,7 @@ import { createSign, randomUUID } from 'node:crypto';
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { ApiError, drive, google } from '../google';
 import { WebsiteSetupError } from './http';
-import { parseContent, slots, widths, type WebsiteContent, type Width } from './content';
+import { parseContent, type WebsiteContent, type Width } from './content';
 
 const folderMime = 'application/vnd.google-apps.folder';
 const uploadUrl = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -20,18 +20,17 @@ export function validId(id: unknown): id is string {
   return typeof id === 'string' && driveId.test(id);
 }
 
-type FolderVariable = 'BONAIRE_FOLDER_ID' | 'BONAIRE_CMS_DRAFT_FOLDER_ID' | 'BONAIRE_CMS_PUBLIC_FOLDER_ID';
+type FolderVariable = 'BONAIRE_FOLDER_ID' | 'BONAIRE_CMS_PUBLIC_FOLDER_ID';
 
 export function folderId(name: FolderVariable) {
   const id = process.env[name];
   if (!validId(id)) throw new WebsiteSetupError(`Configurá ${name} en Vercel con el ID de la carpeta de Drive, sin la URL completa. Aplicá la variable al Preview de staging y redesplegá.`);
   const configured = [
     process.env.BONAIRE_FOLDER_ID,
-    process.env.BONAIRE_CMS_DRAFT_FOLDER_ID,
     process.env.BONAIRE_CMS_PUBLIC_FOLDER_ID,
   ].filter(Boolean);
   if (new Set(configured).size !== configured.length) {
-    throw new WebsiteSetupError('Usá tres carpetas distintas para Sandbox, borradores y publicaciones.');
+    throw new WebsiteSetupError('La carpeta de publicaciones debe ser distinta de la carpeta raíz del Sandbox.');
   }
   return id;
 }
@@ -56,7 +55,7 @@ export async function requireEditorFolder(token: string, id: string, variable: F
 
 export async function photoEntry(token: string, id: string, wantFolder: boolean) {
   const root = folderId('BONAIRE_FOLDER_ID');
-  const blocked = [folderId('BONAIRE_CMS_DRAFT_FOLDER_ID'), folderId('BONAIRE_CMS_PUBLIC_FOLDER_ID')];
+  const blocked = [process.env.BONAIRE_CMS_DRAFT_FOLDER_ID, folderId('BONAIRE_CMS_PUBLIC_FOLDER_ID')];
   if (!validId(id)) throw new ApiError(400, 'Identificador de Drive inválido.');
   let current: string | undefined = id;
   let original: DriveFile | undefined;
@@ -87,7 +86,7 @@ async function files(token: string, parent: string, filter: string, orderBy = 'n
 export async function browsePhotos(token: string, parent: string, cursor?: string) {
   await photoEntry(token, parent, true);
   const result = await files(token, parent, [folderMime, ...photoTypes].map(mime => `mimeType='${mime}'`).join(' or '), 'folder,name', '100', cursor);
-  const folders = [folderId('BONAIRE_CMS_DRAFT_FOLDER_ID'), folderId('BONAIRE_CMS_PUBLIC_FOLDER_ID')];
+  const folders = [process.env.BONAIRE_CMS_DRAFT_FOLDER_ID, folderId('BONAIRE_CMS_PUBLIC_FOLDER_ID')];
   return {
     entries: result.files.filter(file => !folders.includes(file.id)).map(file => ({
       id: file.id, name: file.name, folder: file.mimeType === folderMime,
@@ -135,17 +134,13 @@ export async function upload(token: string, parent: string, name: string, mime: 
   return (await result.json()) as { id: string; createdTime: string };
 }
 
-export async function readRevision(token: string, parent: string, kind: 'draft' | 'published') {
-  const name = `homepage.${kind}.json`;
-  const result = await files(token, parent, `name='${name}' and mimeType='application/json' and properties has { key='website' and value='${kind}' }`, 'createdTime desc,name', '1');
+export async function readPublication(token: string, parent: string) {
+  const name = 'homepage.published.json';
+  const result = await files(token, parent, `name='${name}' and mimeType='application/json' and properties has { key='website' and value='published' }`, 'createdTime desc,name', '1');
   const file = result.files[0];
   if (!file) return null;
   const bytes = await download(token, file.id, 1024 * 1024);
   return { id: file.id, date: file.createdTime, content: parseContent(JSON.parse(bytes.toString('utf8'))) };
-}
-
-export function saveRevision(token: string, parent: string, kind: 'draft' | 'published', content: WebsiteContent) {
-  return upload(token, parent, `homepage.${kind}.json`, 'application/json', Buffer.from(JSON.stringify(content)), { website: kind });
 }
 
 export async function findVariant(token: string, parent: string, asset: string, width: Width) {
@@ -195,29 +190,14 @@ export function getPublished() {
   return unstable_cache(async () => {
     const reader = await publicationReader();
     await checkPublicFolder(reader, parent);
-    return readRevision(reader, parent, 'published');
+    return readPublication(reader, parent);
   }, ['website-published-v1', parent], { revalidate: 60, tags: [publicationTag] })();
 }
 
-export async function publish(token: string, content: WebsiteContent) {
-  const parent = folderId('BONAIRE_CMS_PUBLIC_FOLDER_ID');
-  const draft = folderId('BONAIRE_CMS_DRAFT_FOLDER_ID');
-  const reader = await publicationReader();
-  await checkPublicFolder(reader, parent);
-  const assets = new Set(slots.flatMap(slot => content.images[slot].asset ?? []));
-  for (const asset of assets) {
-    for (const width of widths) {
-      const staged = await findVariant(token, draft, asset, width);
-      if (!staged) throw new ApiError(409, 'Falta una variante de la foto. Volvé a seleccionarla.');
-      const existing = await findVariant(reader, parent, asset, width);
-      if (existing?.md5Checksum && existing.md5Checksum === staged.md5Checksum) continue;
-      if (existing) throw new ApiError(409, 'La variante publicada no coincide con la foto preparada.');
-      const bytes = await download(token, staged.id, 8 * 1024 * 1024);
-      const saved = await writeVariant(token, parent, asset, width, bytes);
-      await google(reader, `${drive}/${saved.id}?supportsAllDrives=true&fields=id`);
-    }
-  }
-  const saved = await saveRevision(token, parent, 'published', content);
+export async function publish(token: string, parent: string, content: WebsiteContent, revision: string | null) {
+  const current = await readPublication(token, parent);
+  if ((current?.id ?? null) !== revision) throw new ApiError(409, 'Hay una publicación más reciente. Recargá la página antes de publicar.');
+  const saved = await upload(token, parent, 'homepage.published.json', 'application/json', Buffer.from(JSON.stringify(content)), { website: 'published' });
   revalidateTag(publicationTag);
   return saved;
 }

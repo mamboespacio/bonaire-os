@@ -45,6 +45,7 @@ export default function WebsiteEditor() {
   const [state, setState] = useState<EditorData | null>(null);
   const [locale, setLocale] = useState<Locale>('es');
   const [dirty, setDirty] = useState(false);
+  const [selectedPhotos, setSelectedPhotos] = useState<Partial<Record<Slot, string>>>({});
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -114,31 +115,29 @@ export default function WebsiteEditor() {
     setCandidateError(false);
   }
 
-  async function selectPhoto(slot: Slot, id: string) {
-    await run(async () => {
-      const { asset } = await websiteApi<{ asset: string }>('', { action: 'optimize', id });
-      update(content => { content.images[slot].asset = asset; });
-      setPicker(null);
-      setNotice('Foto optimizada. Guardá el borrador para verla en la landing de prueba.');
-    });
+  function selectPhoto(slot: Slot, id: string) {
+    setSelectedPhotos(current => ({ ...current, [slot]: id }));
+    setDirty(true);
+    setConfirm(false);
+    setPicker(null);
+    setNotice('');
   }
 
-  async function save() {
-    if (!state) return;
-    await run(async () => {
-      const { revision } = await websiteApi<{ revision: string }>('', { action: 'save', revision: state.revision, content: state.content });
-      setState({ ...state, revision });
-      setDirty(false);
-      setNotice('Borrador guardado.');
-    });
+  function restorePhoto(slot: Slot) {
+    setSelectedPhotos(current => ({ ...current, [slot]: undefined }));
+    update(content => { content.images[slot].asset = null; });
   }
 
   async function publish() {
-    if (!state?.revision || dirty) return;
+    if (!state || !dirty) return;
     setConfirm(false);
     await run(async () => {
-      const { publishedAt } = await websiteApi<{ publishedAt: string }>('', { action: 'publish', revision: state.revision });
-      setState({ ...state, publishedAt });
+      const published = await websiteApi<EditorData>('', {
+        action: 'publish', revision: state.revision, content: state.content, photos: selectedPhotos,
+      });
+      setState(published);
+      setSelectedPhotos({});
+      setDirty(false);
       setNotice('Landing publicada.');
     });
   }
@@ -154,13 +153,11 @@ export default function WebsiteEditor() {
     <p className="muted" role="status">{busy ? 'Trabajando con Google Drive…' : notice}</p>
     {state && <>
       <div className="website-actions">
-        <button className="primary" disabled={busy || (!dirty && !!state.revision)} onClick={save}>Guardar borrador</button>
-        {state.revision && <a className="ghost" href="/api/website/preview" target="_blank" rel="noreferrer">Vista previa del borrador ↗</a>}
-        <button className="ghost" disabled={busy || dirty || !state.revision} onClick={() => setConfirm(true)}>Publicar</button>
+        <button className="primary" disabled={busy || !dirty} onClick={() => setConfirm(true)}>Publicar cambios</button>
       </div>
-      <p className="muted">{dirty ? 'Cambios sin guardar. ' : ''}{state.publishedAt ? `Última publicación: ${new Date(state.publishedAt).toLocaleString('es-AR')}` : 'La landing usa el contenido original.'}</p>
+      <p className="muted">{dirty ? 'Cambios pendientes de publicar. ' : ''}{state.publishedAt ? `Última publicación: ${new Date(state.publishedAt).toLocaleString('es-AR')}` : 'La landing usa el contenido original.'}</p>
       {confirm && <div className="notice">
-        <p>El borrador guardado reemplazará el contenido de la landing pública.</p>
+        <p>Los cambios se verán en la landing de este entorno.</p>
         <div className="website-actions">
           <button className="primary" disabled={busy} onClick={publish}>Confirmar publicación</button>
           <button className="ghost" onClick={() => setConfirm(false)}>Cancelar</button>
@@ -176,15 +173,19 @@ export default function WebsiteEditor() {
         <div className="website-photos">
           {slots.map(slot => {
             const image = state.content.images[slot];
+            const selected = selectedPhotos[slot];
+            const src = selected
+              ? `/api/website?mode=thumbnail&photo=${encodeURIComponent(selected)}`
+              : image.asset ? mediaPath(image.asset, 480) : originalImage(slot);
             return <section key={slot} className="panel">
               <h3>{imageLabels[slot]}</h3>
-              <img loading="lazy" src={image.asset ? mediaPath(image.asset, 480, true) : originalImage(slot)} alt={image.alt[locale]} />
+              <img loading="lazy" src={src} alt={image.alt[locale]} />
               <label>Texto alternativo
                 <input value={image.alt[locale]} maxLength={200} onChange={event => update(content => { content.images[slot].alt[locale] = event.target.value; })} />
               </label>
               <div className="website-actions">
                 <button className="ghost" onClick={() => browse(slot, [])}>Elegir de Drive</button>
-                {image.asset && <button className="ghost" onClick={() => update(content => { content.images[slot].asset = null; })}>Restaurar foto original</button>}
+                {(image.asset || selected) && <button className="ghost" onClick={() => restorePhoto(slot)}>Restaurar foto original</button>}
               </div>
               {picker === slot && photos && <section className="website-picker" aria-label="Fotos de Google Drive">
                 <div className="website-actions">
