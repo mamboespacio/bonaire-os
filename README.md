@@ -12,6 +12,7 @@ Un único proyecto Next.js. Landing pública y brochure originales, más la app 
 - `/brochure`: brochure público original del ZIP.
 - `/eventos/pde`, `/eventos/bsas`, `/eventos/mvd`: páginas de archivo.
 - `/os`, `/os/events`, `/os/events/new`, `/os/beverages`: acceso privado con Google. Las páginas operativas verifican la sesión y la lista de emails del lado servidor, y la API de Drive hace su propia verificación.
+- `/os/events/[id]/brochure`: editor privado del brochure de un evento.
 - `/api/auth/*`: NextAuth.
 - `/api/bonaire`: integración Drive + Sheets, privada.
 
@@ -20,9 +21,9 @@ En Google Auth Platform, configurar audiencia (Internal solo si todos son miembr
 
 ## Probar antes de operar
 - Configurar `BONAIRE_FOLDER_ID` primero con una carpeta de prueba que controles (la variable del ejemplo apunta a la carpeta real). `BEVERAGE_SHEET_ID` apunta al histórico existente; requiere acceso de lectura. El login no modifica Drive.
-- Ingresar a `/os`, consultar eventos, abrir documentos y probar la creación de un evento. La app crea una carpeta y los documentos seleccionados. Si se configuran IDs de templates, usar copias LIMPIAS, no archivos históricos completos. No hay transacción multiarchivo; si una creación falla parcialmente, la app informa el resultado. No reintentar a ciegas.
+- Creá un evento desde `/os` y verificá que aparezca su carpeta en Drive. Las planillas existentes siguen en **Documentos operativos**. La generación automática de planillas queda pausada.
 - Beverage Intelligence lee el comparativo y ediciones de la planilla central. La calculadora usa unidades de presentación y asistencia histórica; requiere validar las diferencias de cierre y tamaño de envase antes de comprar. Los ajustes de cálculo no se guardan. La sincronización automática entre todos los archivos históricos y el maestro sigue pendiente.
-- Compartir ficha básica del evento y resumen provisional de consumo: el teléfono permite compartir texto; si no hay Web Share API, se puede copiar. Brochure público accesible en `/brochure`. No hay links personalizados, revocables o PDF dinámico por sponsor todavía.
+- En un evento, elegí **Editar brochure**, completá su presentación y guardala en Drive. La composición se actualiza al editar. Con **Exportar PDF**, elegí **Guardar como PDF** en el menú de impresión. Revisá el archivo antes de compartirlo. El brochure general sigue en `/brochure`.
 
 ## Diseño público
 Los cinco HTML originales se mantienen en `site/`, servidos por Route Handlers de Next.js con el documento HTML completo para conservar CSS, menú, traducciones, animaciones y estructura, sin iframe. Es una integración Next.js, no una reescritura de cada sección a JSX. Las páginas privadas sí son componentes React/TypeScript. Imágenes en `public/`. Se corrigieron rutas, links legacy y títulos de archivo, y se usan las fotos de archivo incluidas en la landing. En el ZIP faltaban ocho logos (se muestra el nombre en texto) y dos videos (se mantiene el poster sin controles). Los textos de agenda, marcas y métricas de origen se conservaron; verificar vigencia antes de publicar. Fuentes Google Fonts y algunas imágenes Unsplash se cargan externamente según el diseño original.
