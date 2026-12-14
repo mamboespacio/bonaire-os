@@ -10,11 +10,11 @@ export class WebsiteSetupError extends ApiError {
   }
 }
 
-export function apiFailure(error: unknown) {
+export function apiFailure(error: unknown, fallback = 'No se pudo completar la operación de Website. Revisá la configuración y permisos de Drive.') {
   const status = error instanceof ApiError ? error.status : 500;
   const message = error instanceof WebsiteSetupError || (error instanceof ApiError && status < 500)
-    ? error.message : 'No se pudo completar la operación de Website. Revisá la configuración y permisos de Drive.';
-  if (status >= 500) console.error(error instanceof WebsiteSetupError ? error.message : 'Website: error de configuración o acceso a Drive.');
+    ? error.message : fallback;
+  if (status >= 500) console.error(error instanceof WebsiteSetupError ? error.message : fallback);
   return Response.json({ error: message }, { status, headers: privateHeaders });
 }
 

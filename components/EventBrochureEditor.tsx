@@ -1,0 +1,113 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { brochureFields, type EventBrochure } from '../lib/event-brochure';
+
+type EditorData = { content: EventBrochure; revision: string | null };
+
+async function brochureApi(id: string, state?: EditorData): Promise<EditorData> {
+  const response = await fetch(`/api/bonaire/brochure/${encodeURIComponent(id)}`, {
+    cache: 'no-store',
+    ...(state && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? 'No se pudo abrir el brochure.');
+  return result;
+}
+
+export default function EventBrochureEditor({ id }: { id: string }) {
+  const [state, setState] = useState<EditorData>();
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    brochureApi(id)
+      .then(data => { if (active) setState(data); })
+      .catch((reason: Error) => { if (active) setError(reason.message); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [id]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!state || !dirty) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      setState(await brochureApi(id, state));
+      setDirty(false);
+      setNotice('Brochure guardado en Drive.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'No se pudo guardar el brochure.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const content = state?.content;
+  const complete = Boolean(content?.title.trim() && content?.description.trim());
+
+  function printBrochure() {
+    if (!content) return;
+    const previousTitle = document.title;
+    document.title = `Bonaire - ${content.title}`;
+    window.addEventListener('afterprint', () => { document.title = previousTitle; }, { once: true });
+    window.print();
+  }
+
+  return <main className="event-brochure">
+    <header className="brochure-header">
+      <a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a>
+      <a href="/os/events">← Eventos</a>
+    </header>
+    <h1 className="brochure-page-title">Brochure del evento</h1>
+    {error && <p className="notice brochure-message" role="alert">{error}</p>}
+    <p className="muted brochure-message" role="status">{busy ? 'Trabajando con Drive…' : notice}</p>
+    {state && content && <div className="brochure-workspace">
+      <form className="brochure-form" onSubmit={save}>
+        <fieldset disabled={busy}>
+          {brochureFields.map(field => {
+            const attrs = {
+              value: content[field.key],
+              maxLength: field.max,
+              required: 'required' in field,
+              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                setState({ ...state, content: { ...content, [field.key]: event.target.value } });
+                setDirty(true);
+                setNotice('');
+              },
+            };
+            return <label key={field.key}>{field.label}
+              {'rows' in field ? <textarea {...attrs} rows={field.rows} /> : <input {...attrs} />}
+            </label>;
+          })}
+          <div className="brochure-actions">
+            <button className="primary" type="submit" disabled={!complete || !dirty}>Guardar</button>
+            <button className="ghost" type="button" disabled={!complete} onClick={printBrochure}>Exportar PDF</button>
+          </div>
+          <p className="muted">Para exportar, elegí «Guardar como PDF» en el menú de impresión.</p>
+        </fieldset>
+      </form>
+      <article className="brochure-sheet" aria-label="Vista previa del brochure">
+        <img className="brochure-mark" src="/bonaire-logo.svg" alt="Bonaire" />
+        <h2>{content.title.trim() || 'Nombre del evento'}</h2>
+        <p className="brochure-meta">{[content.date, content.venue, content.city].filter(value => value.trim()).join(' · ')}</p>
+        <img className="brochure-cover" src="/assets/hero-bg.jpg" alt="" />
+        {content.description.trim() && <p className="brochure-description">{content.description}</p>}
+        {content.program.trim() && <section><h3>Programación</h3><p>{content.program}</p></section>}
+        {content.contact.trim() && <section><h3>Contacto</h3><p>{content.contact}</p></section>}
+      </article>
+    </div>}
+  </main>;
+}

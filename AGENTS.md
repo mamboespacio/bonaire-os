@@ -27,3 +27,10 @@ The editor loads the latest publication. Edits stay in the browser until the use
 Sharp auto-orients sources and writes 1920, 1200 and 480 px WebPs without source metadata. Original files stay untouched. Media routes resolve only generated variants. The public route also requires a reference in the current published JSON. Published HTML uses the existing bundled copy before the first release or when Drive is unavailable. Publication invalidates the manifest cache. Public browser image caches expire within 60 seconds.
 
 Before merging, sign in with a Sandbox editor, open the Website module, pick a photo from a subfolder, edit ES and EN, and confirm that the current landing stays the same until publishing. Publish and confirm both locales and the responsive variants on the preview deployment. Verify that anonymous requests cannot browse or preview originals.
+
+
+## Event brochures
+
+The current release prioritizes the individual event brochure. Creating an event creates its Drive folder. Keep automatic spreadsheet creation paused. Existing operational files remain accessible under Documentos operativos.
+
+The editor at `/os/events/[id]/brochure` stores presentation data as versioned `brochure.evento.json` files inside the event folder. It requires NextAuth and the user's existing Drive access. Only the presentation fields enter the print layout. Export uses the browser print dialog with the dedicated print stylesheet. The brochure is shared by exporting the PDF. The general public brochure stays at `/brochure`.
