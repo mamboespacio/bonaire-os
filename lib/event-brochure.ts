@@ -27,13 +27,13 @@ export function initialBrochure(event: FileEntry): EventBrochure {
   };
 }
 
-export function parseBrochure(value: unknown): EventBrochure {
+export function parseBrochure(value: unknown, requireDescription = true): EventBrochure {
   if (!value || typeof value !== 'object') throw new Error('Completá los campos del brochure.');
   const input = value as Record<string, unknown>;
   const content = {} as EventBrochure;
   for (const field of brochureFields) {
     const text = input[field.key];
-    if (typeof text !== 'string' || text.trim().length > field.max || ('required' in field && !text.trim())) {
+    if (typeof text !== 'string' || text.trim().length > field.max || ('required' in field && (field.key !== 'description' || requireDescription) && !text.trim())) {
       throw new Error(`Revisá el campo «${field.label}».`);
     }
     content[field.key] = text.trim();

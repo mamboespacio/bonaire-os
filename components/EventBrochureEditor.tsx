@@ -5,8 +5,8 @@ import { brochureFields, type EventBrochure } from '../lib/event-brochure';
 
 type EditorData = { content: EventBrochure; revision: string | null };
 
-async function brochureApi(id: string, state?: EditorData): Promise<EditorData> {
-  const response = await fetch(`/api/bonaire/brochure/${encodeURIComponent(id)}`, {
+async function brochureApi(path: string, state?: EditorData): Promise<EditorData> {
+  const response = await fetch(path, {
     cache: 'no-store',
     ...(state && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }),
   });
@@ -15,7 +15,8 @@ async function brochureApi(id: string, state?: EditorData): Promise<EditorData> 
   return result;
 }
 
-export default function EventBrochureEditor({ id }: { id: string }) {
+export default function EventBrochureEditor({ id, standalone = false }: { id: string; standalone?: boolean }) {
+  const path = `/api/bonaire/${standalone ? 'presentations' : 'brochure'}/${encodeURIComponent(id)}`;
   const [state, setState] = useState<EditorData>();
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -24,12 +25,12 @@ export default function EventBrochureEditor({ id }: { id: string }) {
 
   useEffect(() => {
     let active = true;
-    brochureApi(id)
+    brochureApi(path)
       .then(data => { if (active) setState(data); })
       .catch((reason: Error) => { if (active) setError(reason.message); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [id]);
+  }, [path]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -45,9 +46,9 @@ export default function EventBrochureEditor({ id }: { id: string }) {
     setError('');
     setNotice('');
     try {
-      setState(await brochureApi(id, state));
+      setState(await brochureApi(path, state));
       setDirty(false);
-      setNotice('Brochure guardado en Drive.');
+      setNotice(standalone ? 'Presentación guardada en Drive.' : 'Brochure guardado en Drive.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'No se pudo guardar el brochure.');
     } finally {
@@ -56,7 +57,7 @@ export default function EventBrochureEditor({ id }: { id: string }) {
   }
 
   const content = state?.content;
-  const complete = Boolean(content?.title.trim() && content?.description.trim());
+  const complete = Boolean(content?.title.trim() && (standalone || content?.description.trim()));
 
   function printBrochure() {
     if (!content) return;
@@ -69,9 +70,9 @@ export default function EventBrochureEditor({ id }: { id: string }) {
   return <main className="event-brochure">
     <header className="brochure-header">
       <a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a>
-      <a href="/os/events">← Eventos</a>
+      <a href={standalone ? "/os/presentations" : "/os/events"}>← {standalone ? "Presentaciones" : "Eventos"}</a>
     </header>
-    <h1 className="brochure-page-title">Brochure del evento</h1>
+    <h1 className="brochure-page-title">{standalone ? "Editar presentación" : "Brochure del evento"}</h1>
     {error && <p className="notice brochure-message" role="alert">{error}</p>}
     <p className="muted brochure-message" role="status">{busy ? 'Trabajando con Drive…' : notice}</p>
     {state && content && <div className="brochure-workspace">
@@ -81,14 +82,15 @@ export default function EventBrochureEditor({ id }: { id: string }) {
             const attrs = {
               value: content[field.key],
               maxLength: field.max,
-              required: 'required' in field,
+              required: 'required' in field && (!standalone || field.key === 'title'),
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
                 setState({ ...state, content: { ...content, [field.key]: event.target.value } });
                 setDirty(true);
                 setNotice('');
               },
             };
-            return <label key={field.key}>{field.label}
+            const label = standalone && field.key === "program" ? "Detalles" : field.label;
+            return <label key={field.key}>{label}
               {'rows' in field ? <textarea {...attrs} rows={field.rows} /> : <input {...attrs} />}
             </label>;
           })}
@@ -101,11 +103,11 @@ export default function EventBrochureEditor({ id }: { id: string }) {
       </form>
       <article className="brochure-sheet" aria-label="Vista previa del brochure">
         <img className="brochure-mark" src="/bonaire-logo.svg" alt="Bonaire" />
-        <h2>{content.title.trim() || 'Nombre del evento'}</h2>
+        <h2>{content.title.trim() || (standalone ? 'Título de la presentación' : 'Nombre del evento')}</h2>
         <p className="brochure-meta">{[content.date, content.venue, content.city].filter(value => value.trim()).join(' · ')}</p>
         <img className="brochure-cover" src="/assets/hero-bg.jpg" alt="" />
         {content.description.trim() && <p className="brochure-description">{content.description}</p>}
-        {content.program.trim() && <section><h3>Programación</h3><p>{content.program}</p></section>}
+        {content.program.trim() && <section><h3>{standalone ? "Detalles" : "Programación"}</h3><p>{content.program}</p></section>}
         {content.contact.trim() && <section><h3>Contacto</h3><p>{content.contact}</p></section>}
       </article>
     </div>}

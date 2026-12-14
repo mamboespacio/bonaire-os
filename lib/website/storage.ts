@@ -120,18 +120,23 @@ export async function download(token: string, id: string, limit: number) {
   return Buffer.concat(chunks, size);
 }
 
-export async function upload(token: string, parent: string, name: string, mime: string, bytes: Buffer, properties?: Record<string, string>) {
+type UploadTarget = (
+  { parent: string; id?: never } | { id: string; parent?: never }
+) & { properties?: Record<string, string>; appProperties?: Record<string, string> };
+
+export async function upload(token: string, name: string, mime: string, bytes: Buffer, target: UploadTarget) {
+  const { parent, id, properties, appProperties } = target;
   const boundary = randomUUID();
   const data = Buffer.concat([
-    Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent], mimeType: mime, properties })}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`),
+    Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: parent ? [parent] : undefined, mimeType: mime, properties, appProperties })}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`),
     bytes, Buffer.from(`\r\n--${boundary}--\r\n`),
   ]);
-  const result = await fetch(`${uploadUrl}?uploadType=multipart&supportsAllDrives=true&fields=id,createdTime`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
+  const result = await fetch(`${uploadUrl}${id ? '/' + encodeURIComponent(id) : ''}?uploadType=multipart&supportsAllDrives=true&fields=id,createdTime,version`, {
+    method: id ? 'PATCH' : 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
     body: new Uint8Array(data), cache: 'no-store',
   });
   if (!result.ok) throw new ApiError(502, 'Drive no pudo guardar el archivo. Revisá los permisos de edición.');
-  return (await result.json()) as { id: string; createdTime: string };
+  return (await result.json()) as { id: string; createdTime: string; version: string };
 }
 
 export async function readPublication(token: string, parent: string) {
@@ -149,7 +154,7 @@ export async function findVariant(token: string, parent: string, asset: string, 
 }
 
 export async function writeVariant(token: string, parent: string, asset: string, width: Width, bytes: Buffer) {
-  return upload(token, parent, `${asset}-${width}.webp`, 'image/webp', bytes, { website: 'variant-v1' });
+  return upload(token, `${asset}-${width}.webp`, 'image/webp', bytes, { parent, properties: { website: 'variant-v1' } });
 }
 
 let readerToken: { token: string; expires: number } | undefined;
@@ -197,7 +202,7 @@ export function getPublished() {
 export async function publish(token: string, parent: string, content: WebsiteContent, revision: string | null) {
   const current = await readPublication(token, parent);
   if ((current?.id ?? null) !== revision) throw new ApiError(409, 'Hay una publicación más reciente. Recargá la página antes de publicar.');
-  const saved = await upload(token, parent, 'homepage.published.json', 'application/json', Buffer.from(JSON.stringify(content)), { website: 'published' });
+  const saved = await upload(token, 'homepage.published.json', 'application/json', Buffer.from(JSON.stringify(content)), { parent, properties: { website: 'published' } });
   revalidateTag(publicationTag);
   return saved;
 }

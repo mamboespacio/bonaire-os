@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import EventBrochureEditor from '../../../../../components/EventBrochureEditor';
 import { allowed, authOptions } from '../../../../../lib/auth';
-import './brochure.css';
+import '../../../brochure.css';
 
 export default async function EventBrochurePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
