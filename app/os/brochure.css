@@ -21,9 +21,9 @@
   container-type: inline-size;
   font-family: var(--font-sans);
 }
-.brochure-hero .hero-image { display: grid; min-height: min(75svh, 660px); }
+.brochure-sheet .brochure-hero .hero-image { display: grid; min-height: min(75svh, 660px); }
 .brochure-hero .hero-image > img { position: absolute; inset: 0; }
-.brochure-hero .hero-overlay {
+.brochure-sheet .brochure-hero .hero-overlay {
   position: relative;
   align-self: end;
   padding: 18% var(--brochure-gutter) var(--brochure-gutter);
@@ -62,8 +62,8 @@
   .brochure-workspace { display: block; }
   .brochure-sheet { print-color-adjust: exact; }
   .brochure-hero { break-inside: avoid; }
-  .brochure-hero .hero-image { min-height: 96mm; }
-  .brochure-hero .hero-overlay { padding-top: 8%; }
+  .brochure-sheet .brochure-hero .hero-image { min-height: 96mm; }
+  .brochure-sheet .brochure-hero .hero-overlay { padding-top: 8%; }
   .brochure-intro { padding-block: 7%; }
   .brochure-intro p { font-size: 26pt; }
   .brochure-information { padding-block: 5%; }
