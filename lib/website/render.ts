@@ -18,20 +18,27 @@ function imageMarkup(content: WebsiteContent, slot: Slot) {
   return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt.es)}" data-alt-en="${escapeHtml(alt.en)}" data-alt-es="${escapeHtml(alt.es)}"${srcset ? ` srcset="${srcset}" sizes="${sizes}"` : ''} ${hero ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}>`;
 }
 
-export async function renderLanding(content: WebsiteContent) {
+export async function renderLanding(content: WebsiteContent, presentation?: { title: string; print: boolean }) {
   const template = await readFile(join(process.cwd(), 'site', 'landing.html'), 'utf8');
   // Replace only original template markers. Inserted text is never parsed as template syntax.
-  const html = template.replace(/\/\* website-copy \*\/|<!-- website-image:(hero|artweekCrowd|artweekLive|artweekAtmosphere) -->|(<[\w]+\b[^<>]*\bdata-i="(\w+)"[^<>]*>)[^<>]*(<\/[\w]+>)/g,
+  let html = template.replace(/\/\* website-copy \*\/|<!-- website-image:(hero|artweekCrowd|artweekLive|artweekAtmosphere) -->|(<[\w]+\b[^<>]*\bdata-i="(\w+)"[^<>]*>)[^<>]*(<\/[\w]+>)/g,
     (marker, slot: Slot | undefined, opening: string | undefined, key: string | undefined, closing: string | undefined) => {
       if (slot) return imageMarkup(content, slot);
       if (marker === '/* website-copy */') return JSON.stringify(content.copy).replaceAll('<', '\\u003c');
       if (key && Object.hasOwn(content.copy.es, key)) return opening + escapeHtml(content.copy.es[key]) + closing;
       return marker;
     });
+  if (presentation) {
+    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(presentation.title)}</title>`);
+    if (presentation.print) {
+      html = html.replace('</body>', '<style media="print">body > header{display:none}body{print-color-adjust:exact}</style><script>window.addEventListener("load", async () => { await document.fonts.ready; window.print(); }, { once: true });</script></body>');
+    }
+  }
   return new Response(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, must-revalidate',
+      'Cache-Control': presentation ? 'private, no-store' : 'public, max-age=0, must-revalidate',
+      ...(presentation && { 'X-Robots-Tag': 'noindex, nofollow' }),
       'X-Content-Type-Options': 'nosniff',
     },
   });

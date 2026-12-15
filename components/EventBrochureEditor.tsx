@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { brochureFields, capacityError, capacityPattern, validBrochureCapacity, type EventBrochure } from '../lib/event-brochure';
-import PresentationLayout from './PresentationLayout';
 
 type EditorData = { content: EventBrochure; revision: string | null };
 
@@ -61,14 +60,6 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
   const validCapacity = validBrochureCapacity(content?.capacity ?? '');
   const complete = Boolean(content?.title.trim() && (standalone || content?.description.trim()) && validCapacity);
 
-  function printBrochure() {
-    if (!content) return;
-    const previousTitle = document.title;
-    document.title = `Bonaire - ${content.title}`;
-    window.addEventListener('afterprint', () => { document.title = previousTitle; }, { once: true });
-    window.print();
-  }
-
   return <main className="event-brochure">
     <header className="brochure-header">
       <a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a>
@@ -77,7 +68,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
     <h1 className="brochure-page-title">{standalone ? "Editar presentación" : "Brochure del evento"}</h1>
     {error && <p className="notice brochure-message" role="alert">{error}</p>}
     <p className="muted brochure-message" role="status">{busy ? 'Trabajando con Drive…' : notice}</p>
-    {state && content && <div className="brochure-workspace">
+    {state && content && (
       <form className="brochure-form" onSubmit={save}>
         <fieldset disabled={busy}>
           {brochureFields.map(field => {
@@ -100,12 +91,14 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
           })}
           <div className="brochure-actions">
             <button className="primary" type="submit" disabled={!complete || !dirty}>Guardar</button>
-            <button className="ghost" type="button" disabled={!complete} onClick={printBrochure}>Exportar PDF</button>
+            {state.revision && !dirty && !busy && <>
+              <a href={`${path}?format=html`} target="_blank" rel="noreferrer">Abrir versión ↗</a>
+              <a href={`${path}?format=pdf`} target="_blank" rel="noreferrer">Exportar PDF ↗</a>
+            </>}
           </div>
-          <p className="muted">Para exportar, elegí «Guardar como PDF» en el menú de impresión.</p>
+          {dirty && <p className="muted">Guardá los cambios para abrir o exportar esta versión.</p>}
         </fieldset>
       </form>
-      <PresentationLayout content={content} standalone={standalone} />
-    </div>}
+    )}
   </main>;
 }

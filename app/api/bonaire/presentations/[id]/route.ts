@@ -1,3 +1,4 @@
+import { renderPresentation } from '../../../../../lib/website/presentation';
 import type { NextRequest } from 'next/server';
 import { ApiError, tokenFor } from '../../../../../lib/google';
 import { requireOsOrigin } from '../../../../../lib/events';
@@ -11,6 +12,8 @@ export async function GET(req: NextRequest, { params }: Context) {
   try {
     const token = await tokenFor(req);
     const data = await readPresentation(token, (await params).id);
+    const format = req.nextUrl.searchParams.get('format');
+    if (format === 'html' || format === 'pdf') return await renderPresentation(data.content, format);
     return Response.json(data, { headers: privateHeaders });
   } catch (error) {
     return apiFailure(error, 'No se pudo leer la presentación en Drive.');

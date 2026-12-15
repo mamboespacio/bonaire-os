@@ -1,3 +1,4 @@
+import { renderPresentation } from '../../../../../lib/website/presentation';
 import type { NextRequest } from 'next/server';
 import { ApiError, drive, google, tokenFor } from '../../../../../lib/google';
 import { requireEvent, requireOsOrigin } from '../../../../../lib/events';
@@ -25,6 +26,8 @@ export async function GET(req: NextRequest, { params }: Context) {
     const content = saved
       ? parseBrochure(JSON.parse((await download(token, saved.id, 32 * 1024)).toString('utf8')))
       : initialBrochure(event);
+    const format = req.nextUrl.searchParams.get('format');
+    if (format === 'html' || format === 'pdf') return await renderPresentation(content, format);
     return Response.json({ content, revision: saved?.id ?? null }, { headers: privateHeaders });
   } catch (error) {
     return apiFailure(error, 'No se pudo abrir el brochure en Drive.');
