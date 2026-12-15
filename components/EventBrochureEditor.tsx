@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { brochureFields, type EventBrochure } from '../lib/event-brochure';
+import { brochureDetails, brochureFields, capacityError, capacityPattern, validBrochureCapacity, type EventBrochure } from '../lib/event-brochure';
 
 type EditorData = { content: EventBrochure; revision: string | null };
 
@@ -57,7 +57,9 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
   }
 
   const content = state?.content;
-  const complete = Boolean(content?.title.trim() && (standalone || content?.description.trim()));
+  const validCapacity = validBrochureCapacity(content?.capacity ?? '');
+  const complete = Boolean(content?.title.trim() && (standalone || content?.description.trim()) && validCapacity);
+  const details = content ? brochureDetails.filter(field => content[field.key].trim()) : [];
 
   function printBrochure() {
     if (!content) return;
@@ -82,6 +84,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
             const attrs = {
               value: content[field.key],
               maxLength: field.max,
+              ...(field.key === 'capacity' && { inputMode: 'numeric' as const, pattern: capacityPattern }),
               required: 'required' in field && (!standalone || field.key === 'title'),
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
                 setState({ ...state, content: { ...content, [field.key]: event.target.value } });
@@ -92,6 +95,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
             const label = standalone && field.key === "program" ? "Detalles" : field.label;
             return <label key={field.key}>{label}
               {'rows' in field ? <textarea {...attrs} rows={field.rows} /> : <input {...attrs} />}
+              {field.key === 'capacity' && !validCapacity && <span className="muted">{capacityError}</span>}
             </label>;
           })}
           <div className="brochure-actions">
@@ -104,7 +108,12 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
       <article className="brochure-sheet" aria-label="Vista previa del brochure">
         <img className="brochure-mark" src="/bonaire-logo.svg" alt="Bonaire" />
         <h2>{content.title.trim() || (standalone ? 'Título de la presentación' : 'Nombre del evento')}</h2>
-        <p className="brochure-meta">{[content.date, content.venue, content.city].filter(value => value.trim()).join(' · ')}</p>
+        {details.length > 0 && <dl className="brochure-meta">
+          {details.map(field => <div key={field.key}>
+            <dt>{field.label}</dt>
+            <dd>{field.key === 'capacity' && validCapacity ? Number(content.capacity).toLocaleString('es-AR') : content[field.key]}</dd>
+          </div>)}
+        </dl>}
         <img className="brochure-cover" src="/assets/hero-bg.jpg" alt="" />
         {content.description.trim() && <p className="brochure-description">{content.description}</p>}
         {content.program.trim() && <section><h3>{standalone ? "Detalles" : "Programación"}</h3><p>{content.program}</p></section>}
