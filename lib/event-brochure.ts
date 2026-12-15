@@ -25,7 +25,23 @@ export const brochureFields = [
 ] as const;
 
 export type BrochureField = typeof brochureFields[number]['key'];
-export type EventBrochure = Record<BrochureField, string>;
+export const defaultBrochureSections = { archive: true, pastEvent: true, partners: true };
+export type BrochureSections = typeof defaultBrochureSections;
+export type EventBrochure = Record<BrochureField, string> & { sections: BrochureSections };
+
+function parseSections(value: unknown): BrochureSections {
+  if (value === undefined) return { ...defaultBrochureSections };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Revisá las secciones de la presentación.');
+  const input = value as Partial<Record<keyof BrochureSections, unknown>>;
+  const sections = { ...defaultBrochureSections };
+  for (const key of Object.keys(sections) as (keyof BrochureSections)[]) {
+    const visible = input[key];
+    if (visible === undefined) continue;
+    if (typeof visible !== 'boolean') throw new Error('Revisá las secciones de la presentación.');
+    sections[key] = visible;
+  }
+  return sections;
+}
 
 export function initialBrochure(event: FileEntry): EventBrochure {
   const date = event.appProperties?.date ?? '';
@@ -38,13 +54,14 @@ export function initialBrochure(event: FileEntry): EventBrochure {
     description: '',
     program: '',
     contact: '',
+    sections: { ...defaultBrochureSections },
   };
 }
 
 export function parseBrochure(value: unknown, requireDescription = true): EventBrochure {
   if (!value || typeof value !== 'object') throw new Error('Completá los campos del brochure.');
   const input = value as Record<string, unknown>;
-  const content = {} as EventBrochure;
+  const content = { sections: parseSections(input.sections) } as EventBrochure;
   for (const field of brochureFields) {
     const text = field.key === 'capacity' && input.capacity === undefined ? '' : input[field.key];
     if (typeof text !== 'string' || text.trim().length > field.max || ('required' in field && (field.key !== 'description' || requireDescription) && !text.trim())) {

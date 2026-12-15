@@ -53,7 +53,8 @@ export async function createPresentation(token: string, title: string) {
       name: 'Presentaciones', mimeType: folderMime, parents: [eventRoot()], appProperties: { [folderMarker]: '1' },
     });
   }
-  const content = Object.fromEntries(brochureFields.map(({ key }) => [key, key === 'title' ? title : ''])) as EventBrochure;
+  const values = Object.fromEntries(brochureFields.map(({ key }) => [key, key === 'title' ? title : '']));
+  const content = parseBrochure(values, false);
   return upload(token, title, mime, Buffer.from(JSON.stringify(content)), { parent: folder.id, appProperties: fileMarker });
 }
 

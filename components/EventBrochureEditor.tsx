@@ -1,7 +1,8 @@
 'use client';
 
+import { datePickerValue } from '../lib/brochure-date';
 import { useEffect, useState, type FormEvent } from 'react';
-import { brochureFields, capacityError, capacityPattern, validBrochureCapacity, type EventBrochure } from '../lib/event-brochure';
+import { brochureFields, capacityError, capacityPattern, validBrochureCapacity, type BrochureSections, type EventBrochure } from '../lib/event-brochure';
 
 type EditorData = { content: EventBrochure; revision: string | null; slug?: string | null };
 
@@ -56,7 +57,19 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
     }
   }
 
+  function updateContent(fields: Partial<EventBrochure>) {
+    setState(current => current && { ...current, content: { ...current.content, ...fields } });
+    setDirty(true);
+    setNotice('');
+  }
+
+  function changeSection(key: keyof BrochureSections, checked: boolean) {
+    if (state) updateContent({ sections: { ...state.content.sections, [key]: checked } });
+  }
+
   const content = state?.content;
+  const dateValue = datePickerValue(content?.date ?? '');
+  const legacyDate = !dateValue && content?.date;
   const validCapacity = validBrochureCapacity(content?.capacity ?? '');
   const documentPath = state?.slug ? `/${state.slug}` : `${path}?format=html`;
   const exportPath = state?.slug ? `/${state.slug}?format=pdf` : `${path}?format=pdf`;
@@ -74,15 +87,21 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
       <form className="brochure-form" onSubmit={save}>
         <fieldset disabled={busy}>
           {brochureFields.map(field => {
+            if (field.key === 'date') return <div key={field.key}>
+              <label>{field.label}
+                <input type="date" value={dateValue} onChange={event => updateContent({ date: event.target.value })} />
+              </label>
+              {legacyDate && <p className="muted">Fecha guardada: {legacyDate}{' '}
+                <button className="ghost" type="button" onClick={() => updateContent({ date: '' })}>Quitar fecha</button>
+              </p>}
+            </div>;
             const attrs = {
               value: content[field.key],
               maxLength: field.max,
               ...(field.key === 'capacity' && { inputMode: 'numeric' as const, pattern: capacityPattern }),
               required: 'required' in field && (!standalone || field.key === 'title'),
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-                setState({ ...state, content: { ...content, [field.key]: event.target.value } });
-                setDirty(true);
-                setNotice('');
+                updateContent({ [field.key]: event.target.value });
               },
             };
             const label = standalone && field.key === "program" ? "Detalles" : field.label;
@@ -91,6 +110,15 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
               {field.key === 'capacity' && !validCapacity && <span className="muted">{capacityError}</span>}
             </label>;
           })}
+          <fieldset className="brochure-sections">
+            <legend>Secciones de la presentación</legend>
+            <label className="check"><input type="checkbox" checked={content.sections.archive}
+              onChange={event => changeSection('archive', event.target.checked)} />Archivo</label>
+            <label className="check"><input type="checkbox" checked={content.sections.pastEvent}
+              onChange={event => changeSection('pastEvent', event.target.checked)} />Evento pasado</label>
+            {content.sections.pastEvent && <label className="check brochure-partners"><input type="checkbox" checked={content.sections.partners}
+              onChange={event => changeSection('partners', event.target.checked)} />Partners</label>}
+          </fieldset>
           <div className="brochure-actions">
             <button className="primary" type="submit" disabled={!complete || !dirty}>Guardar</button>
             {state.revision && !dirty && !busy && <>
