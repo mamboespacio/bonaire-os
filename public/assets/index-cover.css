@@ -1,0 +1,14 @@
+.bonaire-index-cover .hero-image { position: relative; min-height: 0; }
+.bonaire-index-cover .hero-image > img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+}
+.bonaire-index-cover .hero-overlay {
+  position: absolute; inset: auto 0 0; display: block; color: white; pointer-events: none;
+}
+.bonaire-index-cover .hero-overlay > div { width: 100%; }
+.bonaire-index-cover .hero-wordmark { margin: 0; line-height: 0; width: 100%; }
+.bonaire-index-cover .hero-wordmark img { display: block; width: 100%; height: auto; object-fit: fill; }
+.bonaire-index-cover .hero-event-caption {
+  display: flex; justify-content: space-between; width: 100%;
+  color: white; font-family: var(--font-editorial); font-weight: 300; line-height: 1.1; letter-spacing: -.02em;
+}
