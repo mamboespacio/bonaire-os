@@ -13,8 +13,10 @@
 }
 .brochure-mark { display: block; width: min(145px, 38%); height: auto; margin-bottom: 24px; filter: invert(1); }
 .brochure-sheet h2 { font-size: clamp(35px, 6vw, 64px); line-height: 0.97; margin: 0; }
-.brochure-meta { font-size: 13px; letter-spacing: .05em; line-height: 1.4; }
-.brochure-meta:empty { display: none; }
+.brochure-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.brochure-meta dt { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.brochure-meta dd { font-size: 14px; line-height: 1.4; margin: 3px 0 0; }
+.brochure-meta > div { break-inside: avoid; }
 .brochure-cover { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; margin: 20px 0; }
 .brochure-sheet section { border-top: 1px solid #d9d4c5; margin-top: 18px; }
 .brochure-sheet h3 { text-transform: uppercase; letter-spacing: .13em; font-size: 11px; }

@@ -1,11 +1,24 @@
 import type { FileEntry } from './google';
 
+export const capacityPattern = '[1-9][0-9]{0,5}';
+export const capacityError = 'Ingresá un número entero, sin puntos ni comas.';
+
+export function validBrochureCapacity(value: string) {
+  const clean = value.trim();
+  return !clean || new RegExp(`^${capacityPattern}$`).test(clean);
+}
+
 export const brochureFileName = 'brochure.evento.json';
+export const brochureDetails = [
+  { key: 'date', label: 'Fecha del evento', max: 80 },
+  { key: 'venue', label: 'Venue', max: 100 },
+  { key: 'city', label: 'Ciudad', max: 80 },
+  { key: 'capacity', label: 'Capacidad de asistentes', max: 6 },
+] as const;
+
 export const brochureFields = [
   { key: 'title', label: 'Nombre público', max: 120, required: true },
-  { key: 'city', label: 'Ciudad', max: 80 },
-  { key: 'venue', label: 'Lugar', max: 100 },
-  { key: 'date', label: 'Fecha', max: 80 },
+  ...brochureDetails,
   { key: 'description', label: 'Presentación', max: 900, rows: 5, required: true },
   { key: 'program', label: 'Programación', max: 600, rows: 4 },
   { key: 'contact', label: 'Contacto', max: 140 },
@@ -21,6 +34,7 @@ export function initialBrochure(event: FileEntry): EventBrochure {
     city: event.appProperties?.city ?? '',
     venue: event.appProperties?.venue ?? '',
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').reverse().join('/') : date,
+    capacity: '',
     description: '',
     program: '',
     contact: '',
@@ -32,11 +46,15 @@ export function parseBrochure(value: unknown, requireDescription = true): EventB
   const input = value as Record<string, unknown>;
   const content = {} as EventBrochure;
   for (const field of brochureFields) {
-    const text = input[field.key];
+    const text = field.key === 'capacity' && input.capacity === undefined ? '' : input[field.key];
     if (typeof text !== 'string' || text.trim().length > field.max || ('required' in field && (field.key !== 'description' || requireDescription) && !text.trim())) {
       throw new Error(`Revisá el campo «${field.label}».`);
     }
-    content[field.key] = text.trim();
+    const clean = text.trim();
+    if (field.key === 'capacity' && !validBrochureCapacity(clean)) {
+      throw new Error(capacityError);
+    }
+    content[field.key] = clean;
   }
   return content;
 }
