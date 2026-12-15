@@ -37,3 +37,5 @@ The editor at `/os/events/[id]/brochure` stores presentation data as versioned `
 
 
 Presentaciones at `/os/presentations` is a standalone workspace. It uses a dedicated `Presentaciones` folder created under the existing `BONAIRE_FOLDER_ID` when the first presentation is created. Presentation files and event spreadsheets remain independent. The event brochure route continues to open brochures saved with an event.
+
+Standalone presentation links use the title at the site root. The API checks for title slug collisions on create and rename, including historic entries whose slug is derived from the Drive filename. Keep standalone document routes authenticated. A rename changes the friendly link. ID-based editor and document endpoints remain supported.

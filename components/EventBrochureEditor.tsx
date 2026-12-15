@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { brochureFields, capacityError, capacityPattern, validBrochureCapacity, type EventBrochure } from '../lib/event-brochure';
 
-type EditorData = { content: EventBrochure; revision: string | null };
+type EditorData = { content: EventBrochure; revision: string | null; slug?: string | null };
 
 async function brochureApi(path: string, state?: EditorData): Promise<EditorData> {
   const response = await fetch(path, {
@@ -58,6 +58,8 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
 
   const content = state?.content;
   const validCapacity = validBrochureCapacity(content?.capacity ?? '');
+  const documentPath = state?.slug ? `/${state.slug}` : `${path}?format=html`;
+  const exportPath = state?.slug ? `/${state.slug}?format=pdf` : `${path}?format=pdf`;
   const complete = Boolean(content?.title.trim() && (standalone || content?.description.trim()) && validCapacity);
 
   return <main className="event-brochure">
@@ -92,8 +94,8 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
           <div className="brochure-actions">
             <button className="primary" type="submit" disabled={!complete || !dirty}>Guardar</button>
             {state.revision && !dirty && !busy && <>
-              <a href={`${path}?format=html`} target="_blank" rel="noreferrer">Abrir versión ↗</a>
-              <a href={`${path}?format=pdf`} target="_blank" rel="noreferrer">Exportar PDF ↗</a>
+              <a href={documentPath} target="_blank" rel="noreferrer">Abrir versión ↗</a>
+              <a href={exportPath} target="_blank" rel="noreferrer">Exportar PDF ↗</a>
             </>}
           </div>
           {dirty && <p className="muted">Guardá los cambios para abrir o exportar esta versión.</p>}
