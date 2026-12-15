@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { BrochureSections } from '../event-brochure';
 import { mediaPath, originalImage, type Slot, type WebsiteContent } from './content';
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -18,8 +19,16 @@ function imageMarkup(content: WebsiteContent, slot: Slot) {
   return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt.es)}" data-alt-en="${escapeHtml(alt.en)}" data-alt-es="${escapeHtml(alt.es)}"${srcset ? ` srcset="${srcset}" sizes="${sizes}"` : ''} ${hero ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}>`;
 }
 
-export async function renderLanding(content: WebsiteContent, presentation?: { title: string; print: boolean }) {
-  const template = await readFile(join(process.cwd(), 'site', 'landing.html'), 'utf8');
+export async function renderLanding(content: WebsiteContent, presentation?: { title: string; print: boolean; sections: BrochureSections }) {
+  let template = await readFile(join(process.cwd(), 'site', 'landing.html'), 'utf8');
+  if (presentation) {
+    // Remove the parent first so disabled past events also omit their partners.
+    for (const key of ['pastEvent', 'partners', 'archive'] as const) {
+      if (!presentation.sections[key]) {
+        template = template.replace(new RegExp(`<!-- section:${key} -->[\\s\\S]*?<!-- /section:${key} -->`, 'g'), '');
+      }
+    }
+  }
   // Replace only original template markers. Inserted text is never parsed as template syntax.
   let html = template.replace(/\/\* website-copy \*\/|<!-- website-image:(hero|artweekCrowd|artweekLive|artweekAtmosphere) -->|(<[\w]+\b[^<>]*\bdata-i="(\w+)"[^<>]*>)[^<>]*(<\/[\w]+>)/g,
     (marker, slot: Slot | undefined, opening: string | undefined, key: string | undefined, closing: string | undefined) => {
