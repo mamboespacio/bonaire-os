@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { brochureDetails, brochureFields, capacityError, capacityPattern, validBrochureCapacity, type EventBrochure } from '../lib/event-brochure';
+import { brochureFields, capacityError, capacityPattern, validBrochureCapacity, type EventBrochure } from '../lib/event-brochure';
+import PresentationLayout from './PresentationLayout';
 
 type EditorData = { content: EventBrochure; revision: string | null };
 
@@ -59,7 +60,6 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
   const content = state?.content;
   const validCapacity = validBrochureCapacity(content?.capacity ?? '');
   const complete = Boolean(content?.title.trim() && (standalone || content?.description.trim()) && validCapacity);
-  const details = content ? brochureDetails.filter(field => content[field.key].trim()) : [];
 
   function printBrochure() {
     if (!content) return;
@@ -105,20 +105,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
           <p className="muted">Para exportar, elegí «Guardar como PDF» en el menú de impresión.</p>
         </fieldset>
       </form>
-      <article className="brochure-sheet" aria-label="Vista previa del brochure">
-        <img className="brochure-mark" src="/bonaire-logo.svg" alt="Bonaire" />
-        <h2>{content.title.trim() || (standalone ? 'Título de la presentación' : 'Nombre del evento')}</h2>
-        {details.length > 0 && <dl className="brochure-meta">
-          {details.map(field => <div key={field.key}>
-            <dt>{field.label}</dt>
-            <dd>{field.key === 'capacity' && validCapacity ? Number(content.capacity).toLocaleString('es-AR') : content[field.key]}</dd>
-          </div>)}
-        </dl>}
-        <img className="brochure-cover" src="/assets/hero-bg.jpg" alt="" />
-        {content.description.trim() && <p className="brochure-description">{content.description}</p>}
-        {content.program.trim() && <section><h3>{standalone ? "Detalles" : "Programación"}</h3><p>{content.program}</p></section>}
-        {content.contact.trim() && <section><h3>Contacto</h3><p>{content.contact}</p></section>}
-      </article>
+      <PresentationLayout content={content} standalone={standalone} />
     </div>}
   </main>;
 }
