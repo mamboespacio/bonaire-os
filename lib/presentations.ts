@@ -1,7 +1,7 @@
 import { ApiError, drive, google, listChildren, type FileEntry } from './google';
 import { eventRoot, folderMime } from './events';
 import { download, upload } from './website/storage';
-import { brochureFields, defaultBrochureSections, parseBrochure, type EventBrochure } from './event-brochure';
+import { brochureFields, parseBrochure, type EventBrochure } from './event-brochure';
 
 const folderMarker = 'bonairePresentations';
 const mime = 'application/json';
@@ -53,8 +53,8 @@ export async function createPresentation(token: string, title: string) {
       name: 'Presentaciones', mimeType: folderMime, parents: [eventRoot()], appProperties: { [folderMarker]: '1' },
     });
   }
-  const content = Object.fromEntries(brochureFields.map(({ key }) => [key, key === 'title' ? title : ''])) as EventBrochure;
-  content.sections = { ...defaultBrochureSections };
+  const values = Object.fromEntries(brochureFields.map(({ key }) => [key, key === 'title' ? title : '']));
+  const content = parseBrochure(values, false);
   return upload(token, title, mime, Buffer.from(JSON.stringify(content)), { parent: folder.id, appProperties: fileMarker });
 }
 
