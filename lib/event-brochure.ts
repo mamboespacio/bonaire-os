@@ -56,7 +56,7 @@ export function parseBrochureOrganization(value: unknown, partners: boolean): Br
   if (!partners) return { name, image };
   const description = typeof input?.description === 'string' ? input.description.trim() : '';
   const website = typeof input?.website === 'string' ? input.website.trim() : '';
-  if (!description || description.length > 1200 || website.length > 750 || (website && !httpsUrl(website))) {
+  if (description.length > 1200 || website.length > 750 || (website && !httpsUrl(website))) {
     throw new Error(message);
   }
   return { name, image, description, website };

@@ -1,7 +1,8 @@
 const modules = [
   { id: 'events', href: '/os/events', label: 'Eventos' },
   { id: 'presentations', href: '/os/presentations', label: 'Presentaciones' },
-  { id: 'organizations', href: '/os/organizations', label: 'Sponsors y Partners' },
+  { id: 'sponsors', href: '/os/sponsors', label: 'Sponsors' },
+  { id: 'partners', href: '/os/partners', label: 'Partners' },
   { id: 'website', href: '/os/website', label: 'Website' },
   { id: 'beverages', href: '/os/beverages', label: 'Bebidas' },
   { id: 'newEvent', href: '/os/events/new', label: '+ Evento' },
