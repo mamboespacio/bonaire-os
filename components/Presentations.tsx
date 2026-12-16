@@ -1,5 +1,6 @@
 'use client';
 
+import OsNavigation from './OsNavigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -46,10 +47,8 @@ export default function Presentations() {
 
   return <main>
     <header><a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a></header>
-    <nav aria-label="Módulos">
-      <a href="/os/events">Eventos</a><a href="/os/presentations" className="active" aria-current="page">Presentaciones</a><a href="/os/website">Website</a>
-    </nav>
-    <section className="hero"><h1>Presentaciones</h1><a href="/os/presentations/catalog">Administrar Sponsors y Partners ↗</a></section>
+    <OsNavigation active="presentations" />
+    <section className="hero"><h1>Presentaciones</h1></section>
     <form onSubmit={create}>
       <label>Título de la presentación<input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <button className="primary" disabled={creating || !title.trim()}>{creating ? 'Creando…' : 'Crear presentación'}</button>

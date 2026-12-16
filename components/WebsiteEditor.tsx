@@ -1,5 +1,6 @@
 'use client';
 
+import OsNavigation from './OsNavigation';
 import { useEffect, useState } from 'react';
 import {
   initialContent, locales, mediaPath, orderedCopyKeys, originalImage, slots,
@@ -144,7 +145,7 @@ export default function WebsiteEditor() {
 
   return <main className="website-editor">
     <header><a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a></header>
-    <nav aria-label="Módulos"><a href="/os/events">Eventos</a><a href="/os/beverages">Bebidas</a><a href="/os/presentations">Presentaciones</a><a href="/os/website" className="active" aria-current="page">Website</a></nav>
+    <OsNavigation active="website" />
     <section className="hero">
       <h1>Website</h1>
       <p>Homepage · Textos y fotos en español e inglés.</p>

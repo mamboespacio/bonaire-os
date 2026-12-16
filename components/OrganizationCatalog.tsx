@@ -1,5 +1,6 @@
 'use client';
 
+import OsNavigation from './OsNavigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { BrochureOrganization } from '../lib/event-brochure';
 import type { CatalogEntry, OrganizationKind } from '../lib/presentation-organizations';
@@ -52,7 +53,7 @@ export default function OrganizationCatalog() {
 
   return <main>
     <header><a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a></header>
-    <nav aria-label="Módulos"><a href="/os/presentations">← Presentaciones</a></nav>
+    <OsNavigation active="organizations" />
     <section className="hero"><h1>Sponsors y Partners</h1></section>
     <form className="brochure-form" onSubmit={save}>
       <fieldset disabled={busy}>
