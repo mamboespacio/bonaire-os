@@ -2,3 +2,5 @@
 .brand-link{text-decoration:none;color:var(--ink);display:block}nav a{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:5px;padding:10px 13px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;text-align:center}nav a.active{background:var(--ink);color:white;border-color:var(--ink)}nav .public-link{margin-left:auto}.login{margin-top:24px}.toolbar h2{margin:0}.toolbar button{white-space:nowrap}@media(max-width:540px){nav{overflow-x:auto;gap:5px}nav a{padding:10px 9px;flex:1}.public-link{font-size:11px}header .brand{font-size:32px}.toolbar{flex-wrap:wrap}}
 
 .hero .event-brochure-link{display:inline-block;color:white;text-decoration:none}
+
+.os-navigation{overflow-x:auto}
