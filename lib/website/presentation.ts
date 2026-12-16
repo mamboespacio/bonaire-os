@@ -1,13 +1,20 @@
 import { resolveCatalogSelection } from '../presentation-organizations';
 import { formatHeroDate } from '../brochure-date';
-import type { EventBrochure } from '../event-brochure';
+import type { BrochureOrganization, EventBrochure } from '../event-brochure';
 import { initialContent, locales } from './content';
 import { renderLanding } from './render';
 import { getPublished } from './storage';
 
 export async function renderPresentation(token: string, content: EventBrochure, format: 'html' | 'pdf') {
+  return renderPresentationDocument(content, await resolveCatalogSelection(token, content), format);
+}
+
+export async function renderPresentationDocument(
+  content: EventBrochure,
+  organizations: { sponsors: BrochureOrganization[]; partners: BrochureOrganization[] },
+  format: 'html' | 'pdf',
+) {
   const published = await Promise.resolve().then(getPublished).catch(() => null);
-  const organizations = await resolveCatalogSelection(token, content);
   const base = published?.content ?? initialContent;
   const capacity = content.capacity ? Number(content.capacity).toLocaleString('es-AR') : '';
   const date = formatHeroDate(content.date);

@@ -59,8 +59,10 @@ export async function validateCatalogSelection(token: string, content: EventBroc
   }
 }
 
-export async function resolveCatalogSelection(token: string, content: EventBrochure) {
-  const files = (await selectedCatalogFiles(token, content)).filter(file => file !== undefined);
+export async function resolveCatalogSelection(token: string, content: EventBrochure, requireAll = false) {
+  const selected = await selectedCatalogFiles(token, content);
+  if (requireAll && selected.some(file => !file)) throw new ApiError(400, 'Una entrada seleccionada ya no está disponible en el catálogo.');
+  const files = selected.filter(file => file !== undefined);
   const entries = await Promise.all(files.map(file => readCatalogEntry(token, file)));
   return {
     sponsors: [...content.sponsors, ...entries.filter(entry => entry.kind === 'sponsor')],
