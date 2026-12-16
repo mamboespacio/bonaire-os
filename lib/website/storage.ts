@@ -73,7 +73,7 @@ export async function photoEntry(token: string, id: string, wantFolder: boolean)
   throw new ApiError(404, 'La foto o carpeta no está disponible en el Sandbox.');
 }
 
-async function files(token: string, parent: string, filter: string, orderBy = 'name', pageSize = '100', cursor?: string) {
+export async function files(token: string, parent: string, filter: string, orderBy = 'name', pageSize = '100', cursor?: string) {
   const query = new URLSearchParams({
     q: `'${parent}' in parents and trashed=false and (${filter})`,
     fields: `nextPageToken,files(${fields})`, orderBy, pageSize,

@@ -1,4 +1,6 @@
 import type { NextRequest } from 'next/server';
+import { organizationImageId } from './organization-image-ref';
+import { requireOrganizationImage } from './organization-images';
 import { requireOsOrigin } from './events';
 import { parseBrochureOrganization } from './event-brochure';
 import { ApiError, tokenFor } from './google';
@@ -30,6 +32,8 @@ export async function postCatalog(req: NextRequest, category?: OrganizationKind)
     } catch {
       throw new ApiError(400, 'Completá los campos y usá enlaces HTTPS para la imagen y el sitio.');
     }
+    const imageId = organizationImageId(entry.image);
+    if (imageId) await requireOrganizationImage(token, imageId);
     const saved = await saveCatalogEntry(token, kind, entry, input?.id);
     return Response.json(saved, { status: input?.id ? 200 : 201, headers: privateHeaders });
   } catch (error) {

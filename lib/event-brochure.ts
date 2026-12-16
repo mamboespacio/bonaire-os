@@ -1,3 +1,4 @@
+import { organizationImageId } from './organization-image-ref';
 import type { FileEntry } from './google';
 
 export const capacityPattern = '[1-9][0-9]{0,5}';
@@ -52,7 +53,7 @@ export function parseBrochureOrganization(value: unknown, partners: boolean): Br
   const message = partners ? 'Revisá los datos de Partners.' : 'Revisá los datos de Sponsors.';
   const name = typeof input?.name === 'string' ? input.name.trim() : '';
   const image = typeof input?.image === 'string' ? input.image.trim() : '';
-  if (!name || name.length > 120 || image.length > 750 || !httpsUrl(image)) throw new Error(message);
+  if (!name || name.length > 120 || image.length > 750 || (!organizationImageId(image) && !httpsUrl(image))) throw new Error(message);
   if (!partners) return { name, image };
   const description = typeof input?.description === 'string' ? input.description.trim() : '';
   const website = typeof input?.website === 'string' ? input.website.trim() : '';

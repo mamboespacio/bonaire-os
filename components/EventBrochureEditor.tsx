@@ -2,6 +2,7 @@
 
 import type { CatalogEntry } from '../lib/presentation-organizations';
 import BrochureOrganizations from './BrochureOrganizations';
+import PresentationSharing from './PresentationSharing';
 import { datePickerValue } from '../lib/brochure-date';
 import { useEffect, useState, type FormEvent } from 'react';
 import { brochureFields, capacityError, capacityPattern, validBrochureCapacity, type BrochureSections, type EventBrochure } from '../lib/event-brochure';
@@ -167,6 +168,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
             </>}
           </div>
           {dirty && <p className="muted">Guardá los cambios para abrir o exportar esta versión.</p>}
+          {standalone && state.revision && <PresentationSharing path={path} revision={state.revision} dirty={dirty} />}
         </fieldset>
       </form>
     )}
