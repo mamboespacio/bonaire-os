@@ -145,8 +145,10 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
               onChange={event => changeSection('archive', event.target.checked)} />Archivo</label>
             <label className="check"><input type="checkbox" checked={content.sections.pastEvent}
               onChange={event => changeSection('pastEvent', event.target.checked)} />Evento pasado</label>
-            {content.sections.pastEvent && <label className="check brochure-partners"><input type="checkbox" checked={content.sections.partners}
-              onChange={event => changeSection('partners', event.target.checked)} />Partners del evento pasado</label>}
+            <label className="check"><input type="checkbox" checked={content.sections.sponsors}
+              onChange={event => changeSection('sponsors', event.target.checked)} />Mostrar Sponsors</label>
+            <label className="check"><input type="checkbox" checked={content.sections.partners}
+              onChange={event => changeSection('partners', event.target.checked)} />Mostrar Partners</label>
           </fieldset>
           <p><a href="/os/sponsors" target="_blank" rel="noreferrer">Administrar Sponsors ↗</a> · <a href="/os/partners" target="_blank" rel="noreferrer">Administrar Partners ↗</a></p>
           {catalogError && <p className="notice" role="alert">{catalogError}</p>}

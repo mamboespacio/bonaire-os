@@ -19,7 +19,7 @@ function imageMarkup(content: WebsiteContent, slot: Slot) {
   return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt.es)}" data-alt-en="${escapeHtml(alt.en)}" data-alt-es="${escapeHtml(alt.es)}"${srcset ? ` srcset="${srcset}" sizes="${sizes}"` : ''} ${hero ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}>`;
 }
 
-function organizationSection(title: string, entries: BrochureOrganization[]) {
+function organizationSection(id: 'sponsors' | 'partners', title: string, entries: BrochureOrganization[]) {
   if (!entries.length) return '';
   const organizations = entries.map(({ name, image, description, website }) => `
     <article>
@@ -28,7 +28,7 @@ function organizationSection(title: string, entries: BrochureOrganization[]) {
       ${description ? `<p>${escapeHtml(description)}</p>` : ''}
       ${website ? `<a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}
     </article>`).join('');
-  return `<section class="section presentation-organizations">
+  return `<section class="section presentation-organizations" id="${id}">
     <div class="section-head"><h2>${title}</h2></div>
     <div class="artweek-coprod-grid">${organizations}</div>
   </section>`;
@@ -37,11 +37,11 @@ function organizationSection(title: string, entries: BrochureOrganization[]) {
 export async function renderLanding(content: WebsiteContent, presentation?: { title: string; print: boolean; sections: BrochureSections; sponsors: BrochureOrganization[]; partners: BrochureOrganization[] }) {
   let template = await readFile(join(process.cwd(), 'site', 'landing.html'), 'utf8');
   if (presentation) {
-    // Remove the parent first so disabled past events also omit their partners.
-    for (const key of ['pastEvent', 'partners', 'archive'] as const) {
-      if (!presentation.sections[key]) {
-        template = template.replace(new RegExp(`<!-- section:${key} -->[\\s\\S]*?<!-- /section:${key} -->`, 'g'), '');
-      }
+    const hidden = ['siteSponsors', 'partners'];
+    if (!presentation.sections.pastEvent) hidden.push('pastEvent');
+    if (!presentation.sections.archive) hidden.push('archive');
+    for (const key of hidden) {
+      template = template.replace(new RegExp(`<!-- section:${key} -->[\\s\\S]*?<!-- /section:${key} -->`, 'g'), '');
     }
   }
   // Replace only original template markers. Inserted text is never parsed as template syntax.
@@ -53,8 +53,13 @@ export async function renderLanding(content: WebsiteContent, presentation?: { ti
       return marker;
     });
   if (presentation) {
+    const sponsors = presentation.sections.sponsors ? presentation.sponsors : [];
+    const partners = presentation.sections.partners ? presentation.partners : [];
+    html = html.replace('<!-- presentation-organization-links -->',
+      (sponsors.length ? '<a href="#sponsors">SPONSORS</a>' : '') +
+      (partners.length ? '<a href="#partners">PARTNERS</a>' : ''));
     html = html.replace('<!-- presentation-organizations -->', () =>
-      organizationSection('Sponsors', presentation.sponsors) + organizationSection('Partners', presentation.partners));
+      organizationSection('sponsors', 'Sponsors', sponsors) + organizationSection('partners', 'Partners', partners));
     html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(presentation.title)}</title>`);
     if (presentation.print) {
       html = html.replace('</body>', '<style media="print">body > header{display:none}body{print-color-adjust:exact}</style><script>window.addEventListener("load", async () => { await document.fonts.ready; window.print(); }, { once: true });</script></body>');

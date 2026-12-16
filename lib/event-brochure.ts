@@ -26,7 +26,7 @@ export const brochureFields = [
 ] as const;
 
 export type BrochureField = typeof brochureFields[number]['key'];
-export const defaultBrochureSections = { archive: true, pastEvent: true, partners: true };
+export const defaultBrochureSections = { archive: true, pastEvent: true, sponsors: true, partners: true };
 export type BrochureSections = typeof defaultBrochureSections;
 export type BrochureOrganization = { name: string; image: string; description?: string; website?: string };
 export const brochureOrganizationLimit = 12;

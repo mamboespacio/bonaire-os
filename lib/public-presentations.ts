@@ -94,9 +94,13 @@ export async function readPublicShare(key: string) {
       };
     });
   }
+  const content = parseBrochure(raw.content, false);
+  const sponsors = content.sections.sponsors ? raw.sponsors : [];
+  const partners = content.sections.partners ? raw.partners : [];
+  const visible = new Set([...sponsors, ...partners].map(entry => entry.asset));
   return {
-    reader, parent, assets,
-    content: parseBrochure(raw.content, false),
-    organizations: { sponsors: organizations(raw.sponsors, false), partners: organizations(raw.partners, true) },
+    reader, parent, content,
+    assets: assets.map((asset, index) => visible.has(index) ? asset : undefined),
+    organizations: { sponsors: organizations(sponsors, false), partners: organizations(partners, true) },
   };
 }
