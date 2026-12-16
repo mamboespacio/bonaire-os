@@ -49,7 +49,7 @@ export default function Presentations() {
     <nav aria-label="Módulos">
       <a href="/os/events">Eventos</a><a href="/os/presentations" className="active" aria-current="page">Presentaciones</a><a href="/os/website">Website</a>
     </nav>
-    <section className="hero"><h1>Presentaciones</h1></section>
+    <section className="hero"><h1>Presentaciones</h1><a href="/os/presentations/catalog">Administrar Sponsors y Partners ↗</a></section>
     <form onSubmit={create}>
       <label>Título de la presentación<input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
       <button className="primary" disabled={creating || !title.trim()}>{creating ? 'Creando…' : 'Crear presentación'}</button>

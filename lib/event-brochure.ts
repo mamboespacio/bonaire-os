@@ -34,6 +34,8 @@ export type EventBrochure = Record<BrochureField, string> & {
   sections: BrochureSections;
   sponsors: BrochureOrganization[];
   partners: BrochureOrganization[];
+  sponsorIds: string[];
+  partnerIds: string[];
 };
 
 function httpsUrl(value: string) {
@@ -45,22 +47,33 @@ function httpsUrl(value: string) {
   }
 }
 
+export function parseBrochureOrganization(value: unknown, partners: boolean): BrochureOrganization {
+  const input = value as Partial<BrochureOrganization> | null;
+  const message = partners ? 'Revisá los datos de Partners.' : 'Revisá los datos de Sponsors.';
+  const name = typeof input?.name === 'string' ? input.name.trim() : '';
+  const image = typeof input?.image === 'string' ? input.image.trim() : '';
+  if (!name || name.length > 120 || image.length > 750 || !httpsUrl(image)) throw new Error(message);
+  if (!partners) return { name, image };
+  const description = typeof input?.description === 'string' ? input.description.trim() : '';
+  const website = typeof input?.website === 'string' ? input.website.trim() : '';
+  if (!description || description.length > 1200 || website.length > 750 || (website && !httpsUrl(website))) {
+    throw new Error(message);
+  }
+  return { name, image, description, website };
+}
+
 function parseOrganizations(value: unknown, partners: boolean): BrochureOrganization[] {
   if (value === undefined) return [];
-  const message = partners ? 'Revisá los datos de Partners.' : 'Revisá los datos de Sponsors.';
-  if (!Array.isArray(value) || value.length > brochureOrganizationLimit) throw new Error(message);
-  return value.map(input => {
-    const name = typeof input?.name === 'string' ? input.name.trim() : '';
-    const image = typeof input?.image === 'string' ? input.image.trim() : '';
-    if (!name || name.length > 120 || image.length > 750 || !httpsUrl(image)) throw new Error(message);
-    if (!partners) return { name, image };
-    const description = typeof input?.description === 'string' ? input.description.trim() : '';
-    const website = typeof input?.website === 'string' ? input.website.trim() : '';
-    if (!description || description.length > 1200 || website.length > 750 || (website && !httpsUrl(website))) {
-      throw new Error(message);
-    }
-    return { name, image, description, website };
-  });
+  if (!Array.isArray(value) || value.length > brochureOrganizationLimit) throw new Error('Revisá las organizaciones de la presentación.');
+  return value.map(entry => parseBrochureOrganization(entry, partners));
+}
+
+function parseOrganizationIds(value: unknown, legacyCount: number): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length + legacyCount > brochureOrganizationLimit ||
+      !value.every(id => typeof id === 'string' && /^[\w-]{1,150}$/.test(id)) ||
+      new Set(value).size !== value.length) throw new Error('Revisá la selección del catálogo.');
+  return value;
 }
 
 function parseSections(value: unknown): BrochureSections {
@@ -91,16 +104,21 @@ export function initialBrochure(event: FileEntry): EventBrochure {
     sections: { ...defaultBrochureSections },
     sponsors: [],
     partners: [],
+    sponsorIds: [],
+    partnerIds: [],
   };
 }
 
 export function parseBrochure(value: unknown, requireDescription = true): EventBrochure {
   if (!value || typeof value !== 'object') throw new Error('Completá los campos del brochure.');
   const input = value as Record<string, unknown>;
+  const sponsors = parseOrganizations(input.sponsors, false);
+  const partners = parseOrganizations(input.partners, true);
   const content = {
     sections: parseSections(input.sections),
-    sponsors: parseOrganizations(input.sponsors, false),
-    partners: parseOrganizations(input.partners, true),
+    sponsors, partners,
+    sponsorIds: parseOrganizationIds(input.sponsorIds, sponsors.length),
+    partnerIds: parseOrganizationIds(input.partnerIds, partners.length),
   } as EventBrochure;
   for (const field of brochureFields) {
     const text = field.key === 'capacity' && input.capacity === undefined ? '' : input[field.key];

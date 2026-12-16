@@ -1,3 +1,4 @@
+import { validateCatalogSelection } from '../../../../../lib/presentation-organizations';
 import { renderPresentation } from '../../../../../lib/website/presentation';
 import type { NextRequest } from 'next/server';
 import { ApiError, tokenFor } from '../../../../../lib/google';
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest, { params }: Context) {
     const token = await tokenFor(req);
     const data = await readPresentation(token, (await params).id);
     const format = req.nextUrl.searchParams.get('format');
-    if (format === 'html' || format === 'pdf') return await renderPresentation(data.content, format);
+    if (format === 'html' || format === 'pdf') return await renderPresentation(token, data.content, format);
     return Response.json(data, { headers: privateHeaders });
   } catch (error) {
     return apiFailure(error, 'No se pudo leer la presentación en Drive.');
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest, { params }: Context) {
     } catch {
       throw new ApiError(400, 'Revisá el título y los textos de la presentación.');
     }
+    await validateCatalogSelection(token, content);
     const data = await savePresentation(token, (await params).id, input.revision, content);
     return Response.json(data, { headers: privateHeaders });
   } catch (error) {

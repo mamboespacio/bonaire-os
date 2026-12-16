@@ -1,5 +1,6 @@
 'use client';
 
+import type { CatalogEntry } from '../lib/presentation-organizations';
 import BrochureOrganizations from './BrochureOrganizations';
 import { datePickerValue } from '../lib/brochure-date';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -24,6 +25,29 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null);
+  const [catalogError, setCatalogError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadCatalog() {
+      try {
+        const response = await fetch('/api/bonaire/organizations', { signal: controller.signal, cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        setCatalog(data.entries);
+        setCatalogError('');
+      } catch (error) {
+        if (!controller.signal.aborted) setCatalogError(error instanceof Error ? error.message : 'No se pudo abrir el catálogo.');
+      }
+    }
+    void loadCatalog();
+    window.addEventListener('focus', loadCatalog);
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', loadCatalog);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -120,8 +144,18 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
             {content.sections.pastEvent && <label className="check brochure-partners"><input type="checkbox" checked={content.sections.partners}
               onChange={event => changeSection('partners', event.target.checked)} />Partners del evento pasado</label>}
           </fieldset>
-          <BrochureOrganizations entries={content.sponsors} onChange={sponsors => updateContent({ sponsors })} />
-          <BrochureOrganizations partners entries={content.partners} onChange={partners => updateContent({ partners })} />
+          <p><a href="/os/presentations/catalog" target="_blank" rel="noreferrer">Administrar Sponsors y Partners ↗</a></p>
+          {catalogError && <p className="notice" role="alert">{catalogError}</p>}
+          {catalog && <>
+            <BrochureOrganizations label="Sponsors" options={catalog.filter(entry => entry.kind === 'sponsor')}
+              selected={content.sponsorIds} legacy={content.sponsors}
+              onChange={sponsorIds => updateContent({ sponsorIds })}
+              onRemoveLegacy={index => updateContent({ sponsors: content.sponsors.filter((_, position) => position !== index) })} />
+            <BrochureOrganizations label="Partners" options={catalog.filter(entry => entry.kind === 'partner')}
+              selected={content.partnerIds} legacy={content.partners}
+              onChange={partnerIds => updateContent({ partnerIds })}
+              onRemoveLegacy={index => updateContent({ partners: content.partners.filter((_, position) => position !== index) })} />
+          </>}
           <div className="brochure-actions">
             <button className="primary" type="submit" disabled={!complete || !dirty}>Guardar</button>
             {state.revision && !dirty && !busy && <>
