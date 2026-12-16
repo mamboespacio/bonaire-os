@@ -28,8 +28,9 @@ async function readCatalogEntry(token: string, file: CatalogFile): Promise<Catal
   return { ...content, ...file };
 }
 
-export async function listCatalog(token: string) {
-  const entries = await Promise.all((await catalogFiles(token)).map(file => readCatalogEntry(token, file)));
+export async function listCatalog(token: string, kind?: OrganizationKind) {
+  const files = (await catalogFiles(token)).filter(file => !kind || file.kind === kind);
+  const entries = await Promise.all(files.map(file => readCatalogEntry(token, file)));
   return entries.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 

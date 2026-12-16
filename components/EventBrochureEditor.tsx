@@ -32,10 +32,13 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
     const controller = new AbortController();
     async function loadCatalog() {
       try {
-        const response = await fetch('/api/bonaire/organizations', { signal: controller.signal, cache: 'no-store' });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
-        setCatalog(data.entries);
+        const entries = await Promise.all(['sponsors', 'partners'].map(async module => {
+          const response = await fetch(`/api/bonaire/${module}`, { signal: controller.signal, cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error);
+          return data.entries as CatalogEntry[];
+        }));
+        setCatalog(entries.flat());
         setCatalogError('');
       } catch (error) {
         if (!controller.signal.aborted) setCatalogError(error instanceof Error ? error.message : 'No se pudo abrir el catálogo.');
@@ -144,7 +147,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
             {content.sections.pastEvent && <label className="check brochure-partners"><input type="checkbox" checked={content.sections.partners}
               onChange={event => changeSection('partners', event.target.checked)} />Partners del evento pasado</label>}
           </fieldset>
-          <p><a href="/os/organizations" target="_blank" rel="noreferrer">Administrar Sponsors y Partners ↗</a></p>
+          <p><a href="/os/sponsors" target="_blank" rel="noreferrer">Administrar Sponsors ↗</a> · <a href="/os/partners" target="_blank" rel="noreferrer">Administrar Partners ↗</a></p>
           {catalogError && <p className="notice" role="alert">{catalogError}</p>}
           {catalog && <>
             <BrochureOrganizations label="Sponsors" options={catalog.filter(entry => entry.kind === 'sponsor')}
