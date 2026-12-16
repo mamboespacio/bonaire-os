@@ -119,7 +119,7 @@ export function parseBrochure(value: unknown, requireDescription = true): EventB
     sections: parseSections(input.sections),
     sponsors, partners,
     sponsorIds: parseOrganizationIds(input.sponsorIds, sponsors.length),
-    partnerIds: parseOrganizationIds(input.partnerIds, partners.length),
+    partnerIds: parseOrganizationIds(input.partnerIds, 0),
   } as EventBrochure;
   for (const field of brochureFields) {
     const text = field.key === 'capacity' && input.capacity === undefined ? '' : input[field.key];

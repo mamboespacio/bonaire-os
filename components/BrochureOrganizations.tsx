@@ -5,12 +5,12 @@ type Props = {
   label: string;
   options: CatalogEntry[];
   selected: string[];
-  legacy: BrochureOrganization[];
+  legacy?: BrochureOrganization[];
   onChange: (selected: string[]) => void;
-  onRemoveLegacy: (index: number) => void;
+  onRemoveLegacy?: (index: number) => void;
 };
 
-export default function BrochureOrganizations({ label, options, selected, legacy, onChange, onRemoveLegacy }: Props) {
+export default function BrochureOrganizations({ label, options, selected, legacy = [], onChange, onRemoveLegacy }: Props) {
   const atLimit = selected.length + legacy.length >= brochureOrganizationLimit;
   const missing = selected.filter(id => !options.some(entry => entry.id === id));
 
@@ -22,7 +22,7 @@ export default function BrochureOrganizations({ label, options, selected, legacy
         onChange={event => onChange(event.target.checked ? [...selected, id] : selected.filter(value => value !== id))} />{name}
     </label>)}
     {legacy.map((entry, index) => <label className="check" key={index}>
-      <input type="checkbox" checked onChange={() => onRemoveLegacy(index)} />{entry.name} (guardado en esta presentación)
+      <input type="checkbox" checked onChange={() => onRemoveLegacy?.(index)} />{entry.name} (guardado en esta presentación)
     </label>)}
     {missing.map(id => <label className="check" key={id}>
       <input type="checkbox" checked onChange={() => onChange(selected.filter(value => value !== id))} />Entrada seleccionada sin datos disponibles
