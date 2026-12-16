@@ -10,7 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     if (!isPresentationSlug(slug)) throw new ApiError(404, 'Presentación no encontrada.');
     const token = await tokenFor(req);
     const presentation = await presentationBySlug(token, slug);
-    return await renderPresentation(presentation, req.nextUrl.searchParams.get('format') === 'pdf' ? 'pdf' : 'html');
+    return await renderPresentation(token, presentation, req.nextUrl.searchParams.get('format') === 'pdf' ? 'pdf' : 'html');
   } catch (error) {
     return apiFailure(error, 'No se pudo abrir la presentación.');
   }
