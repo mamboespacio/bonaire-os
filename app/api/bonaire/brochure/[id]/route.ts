@@ -2,7 +2,7 @@ import { renderPresentation } from '../../../../../lib/website/presentation';
 import type { NextRequest } from 'next/server';
 import { ApiError, drive, google, tokenFor } from '../../../../../lib/google';
 import { requireEvent, requireOsOrigin } from '../../../../../lib/events';
-import { brochureFileName, initialBrochure, parseBrochure } from '../../../../../lib/event-brochure';
+import { brochureFileName, brochureFileLimit, initialBrochure, parseBrochure } from '../../../../../lib/event-brochure';
 import { apiFailure, privateHeaders } from '../../../../../lib/website/http';
 import { download, upload } from '../../../../../lib/website/storage';
 
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest, { params }: Context) {
     const event = await requireEvent(token, (await params).id);
     const saved = await latestBrochure(token, event.id);
     const content = saved
-      ? parseBrochure(JSON.parse((await download(token, saved.id, 32 * 1024)).toString('utf8')))
+      ? parseBrochure(JSON.parse((await download(token, saved.id, brochureFileLimit)).toString('utf8')))
       : initialBrochure(event);
     const format = req.nextUrl.searchParams.get('format');
     if (format === 'html' || format === 'pdf') return await renderPresentation(content, format);
