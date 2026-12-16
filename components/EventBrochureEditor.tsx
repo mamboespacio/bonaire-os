@@ -133,7 +133,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
                 updateContent({ [field.key]: event.target.value });
               },
             };
-            const label = standalone && field.key === "program" ? "Detalles" : field.label;
+            const label = field.key === "program" ? "Artistas" : field.label;
             return <label key={field.key}>{label}
               {'rows' in field ? <textarea {...attrs} rows={field.rows} /> : <input {...attrs} />}
               {field.key === 'capacity' && !validCapacity && <span className="muted">{capacityError}</span>}
@@ -158,9 +158,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
               onChange={sponsorIds => updateContent({ sponsorIds })}
               onRemoveLegacy={index => updateContent({ sponsors: content.sponsors.filter((_, position) => position !== index) })} />
             <BrochureOrganizations label="Partners" options={catalog.filter(entry => entry.kind === 'partner')}
-              selected={content.partnerIds} legacy={content.partners}
-              onChange={partnerIds => updateContent({ partnerIds })}
-              onRemoveLegacy={index => updateContent({ partners: content.partners.filter((_, position) => position !== index) })} />
+              selected={content.partnerIds} onChange={partnerIds => updateContent({ partnerIds })} />
           </>}
           <div className="brochure-actions">
             <button className="primary" type="submit" disabled={!complete || !dirty}>Guardar</button>

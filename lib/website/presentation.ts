@@ -30,12 +30,16 @@ export async function renderPresentationDocument(
       artweekEdition: date,
       artweekDescription: content.description,
       artweekVenue: content.venue,
+      artweekAttendanceLabel: locale === 'es' ? 'CAPACIDAD' : 'CAPACITY',
       artweekAttendance: capacity,
-      artweekArtistsLabel: locale === 'es' ? 'PROGRAMACIÓN' : 'PROGRAM',
+      artweekArtistsLabel: locale === 'es' ? 'ARTISTAS' : 'ARTISTS',
       artweekArtists: content.program,
       artweekSponsorsLabel: locale === 'es' ? 'CONTACTO' : 'CONTACT',
       artweekSponsors: content.contact,
     };
+    for (const key of Object.keys(copy[locale])) {
+      if (key.startsWith('coprod')) delete copy[locale][key];
+    }
   }
 
   return renderLanding({ ...base, copy }, { title: content.title, print: format === 'pdf', sections: content.sections, ...organizations });

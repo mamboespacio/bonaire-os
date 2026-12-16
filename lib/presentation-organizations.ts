@@ -70,6 +70,6 @@ export async function resolveCatalogSelection(token: string, content: EventBroch
   const entries = await Promise.all(files.map(file => readCatalogEntry(token, file)));
   return {
     sponsors: content.sections.sponsors ? [...content.sponsors, ...entries.filter(entry => entry.kind === 'sponsor')] : [],
-    partners: content.sections.partners ? [...content.partners, ...entries.filter(entry => entry.kind === 'partner')] : [],
+    partners: content.sections.partners ? entries.filter(entry => entry.kind === 'partner') : [],
   };
 }
