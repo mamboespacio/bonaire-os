@@ -1,5 +1,6 @@
 'use client';
 
+import BrochureOrganizations from './BrochureOrganizations';
 import { datePickerValue } from '../lib/brochure-date';
 import { useEffect, useState, type FormEvent } from 'react';
 import { brochureFields, capacityError, capacityPattern, validBrochureCapacity, type BrochureSections, type EventBrochure } from '../lib/event-brochure';
@@ -117,8 +118,10 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
             <label className="check"><input type="checkbox" checked={content.sections.pastEvent}
               onChange={event => changeSection('pastEvent', event.target.checked)} />Evento pasado</label>
             {content.sections.pastEvent && <label className="check brochure-partners"><input type="checkbox" checked={content.sections.partners}
-              onChange={event => changeSection('partners', event.target.checked)} />Partners</label>}
+              onChange={event => changeSection('partners', event.target.checked)} />Partners del evento pasado</label>}
           </fieldset>
+          <BrochureOrganizations entries={content.sponsors} onChange={sponsors => updateContent({ sponsors })} />
+          <BrochureOrganizations partners entries={content.partners} onChange={partners => updateContent({ partners })} />
           <div className="brochure-actions">
             <button className="primary" type="submit" disabled={!complete || !dirty}>Guardar</button>
             {state.revision && !dirty && !busy && <>

@@ -29,5 +29,5 @@ export async function renderPresentation(content: EventBrochure, format: 'html' 
     };
   }
 
-  return renderLanding({ ...base, copy }, { title: content.title, print: format === 'pdf', sections: content.sections });
+  return renderLanding({ ...base, copy }, { title: content.title, print: format === 'pdf', sections: content.sections, sponsors: content.sponsors, partners: content.partners });
 }

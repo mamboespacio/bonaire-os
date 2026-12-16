@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { BrochureSections } from '../event-brochure';
+import type { BrochureOrganization, BrochureSections } from '../event-brochure';
 import { mediaPath, originalImage, type Slot, type WebsiteContent } from './content';
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -19,7 +19,22 @@ function imageMarkup(content: WebsiteContent, slot: Slot) {
   return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt.es)}" data-alt-en="${escapeHtml(alt.en)}" data-alt-es="${escapeHtml(alt.es)}"${srcset ? ` srcset="${srcset}" sizes="${sizes}"` : ''} ${hero ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}>`;
 }
 
-export async function renderLanding(content: WebsiteContent, presentation?: { title: string; print: boolean; sections: BrochureSections }) {
+function organizationSection(title: string, entries: BrochureOrganization[]) {
+  if (!entries.length) return '';
+  const organizations = entries.map(({ name, image, description, website }) => `
+    <article>
+      <img src="${escapeHtml(image)}" alt="" referrerpolicy="no-referrer">
+      <h3>${escapeHtml(name)}</h3>
+      ${description ? `<p>${escapeHtml(description)}</p>` : ''}
+      ${website ? `<a href="${escapeHtml(website)}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}
+    </article>`).join('');
+  return `<section class="section presentation-organizations">
+    <div class="section-head"><h2>${title}</h2></div>
+    <div class="artweek-coprod-grid">${organizations}</div>
+  </section>`;
+}
+
+export async function renderLanding(content: WebsiteContent, presentation?: { title: string; print: boolean; sections: BrochureSections; sponsors: BrochureOrganization[]; partners: BrochureOrganization[] }) {
   let template = await readFile(join(process.cwd(), 'site', 'landing.html'), 'utf8');
   if (presentation) {
     // Remove the parent first so disabled past events also omit their partners.
@@ -38,6 +53,8 @@ export async function renderLanding(content: WebsiteContent, presentation?: { ti
       return marker;
     });
   if (presentation) {
+    html = html.replace('<!-- presentation-organizations -->', () =>
+      organizationSection('Sponsors', presentation.sponsors) + organizationSection('Partners', presentation.partners));
     html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(presentation.title)}</title>`);
     if (presentation.print) {
       html = html.replace('</body>', '<style media="print">body > header{display:none}body{print-color-adjust:exact}</style><script>window.addEventListener("load", async () => { await document.fonts.ready; window.print(); }, { once: true });</script></body>');

@@ -13,3 +13,6 @@
 .brochure-sections .check { margin-bottom: 0; }
 .brochure-sections .brochure-partners { padding-left: 26px; }
 .brochure-sections + .brochure-actions { margin-top: 14px; }
+
+.brochure-form .brochure-organization { border: 1px solid var(--line); padding: 12px; margin-block: 12px; }
+.brochure-organizations > button { margin-top: 8px; }

@@ -1,7 +1,7 @@
 import { ApiError, drive, google, listChildren, type FileEntry } from './google';
 import { eventRoot, folderMime } from './events';
 import { download, upload } from './website/storage';
-import { brochureFields, parseBrochure, type EventBrochure } from './event-brochure';
+import { brochureFields, brochureFileLimit, parseBrochure, type EventBrochure } from './event-brochure';
 
 const folderMarker = 'bonairePresentations';
 const mime = 'application/json';
@@ -71,7 +71,7 @@ async function requirePresentation(token: string, id: string) {
 }
 
 async function readPresentationContent(token: string, id: string) {
-  const bytes = await download(token, id, 32 * 1024);
+  const bytes = await download(token, id, brochureFileLimit);
   return parseBrochure(JSON.parse(bytes.toString('utf8')), false);
 }
 
