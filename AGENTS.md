@@ -2,6 +2,10 @@
 
 Bonaire OS is the Next.js and TypeScript website and internal workspace for a small event production team. Keep the public Bonaire design and the mobile-first OS. Google Drive stores files and website JSON. Google Sheets holds operational and financial data. Use the existing Google/NextAuth login and email allowlist. Keep credentials out of Git and browser responses. Do not add databases such as Supabase or Firebase, or additional paid services.
 
+## Internal UI
+
+Use the shared responsive shell in `components/OsNavigation.tsx` for all authenticated OS routes. Keep the Bonaire palette (warm paper, ink and yellow). Tailwind CSS and locally owned shadcn-style Radix primitives live under `components/ui`; use Lucide for icons and lazy-loaded Recharts for meaningful charts. Keep forms compact and mobile layouts accessible. Public HTML templates do not use the OS shell.
+
 ## Workflow
 
 - Use Node.js 22 or newer and install with `npm ci`. Run `npm run dev`, `npm run build`, and `npm run typecheck`.
