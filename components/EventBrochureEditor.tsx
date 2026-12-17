@@ -106,7 +106,6 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
 
   return <main className="event-brochure">
     <header className="brochure-header">
-      <a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a>
       <a href={standalone ? "/os/presentations" : "/os/events"}>← {standalone ? "Presentaciones" : "Eventos"}</a>
     </header>
     <h1 className="brochure-page-title">{standalone ? "Editar presentación" : "Brochure del evento"}</h1>
@@ -115,7 +114,7 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
     {state && content && (
       <form className="brochure-form" onSubmit={save}>
         <fieldset disabled={busy}>
-          {brochureFields.map(field => {
+          <div className="form-grid">{brochureFields.map(field => {
             if (field.key === 'date') return <div key={field.key}>
               <label>{field.label}
                 <input type="date" value={dateValue} onChange={event => updateContent({ date: event.target.value })} />
@@ -134,11 +133,11 @@ export default function EventBrochureEditor({ id, standalone = false }: { id: st
               },
             };
             const label = field.key === "program" ? "Artistas" : field.label;
-            return <label key={field.key}>{label}
+            return <label key={field.key} className={field.key === "title" || "rows" in field || field.key === "contact" ? "full-field" : undefined}>{label}
               {'rows' in field ? <textarea {...attrs} rows={field.rows} /> : <input {...attrs} />}
               {field.key === 'capacity' && !validCapacity && <span className="muted">{capacityError}</span>}
             </label>;
-          })}
+          })}</div>
           <fieldset className="brochure-sections">
             <legend>Secciones de la presentación</legend>
             <label className="check"><input type="checkbox" checked={content.sections.archive}

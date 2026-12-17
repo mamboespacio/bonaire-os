@@ -1,7 +1,6 @@
 'use client';
 
 import { organizationImageId, organizationUploadLimit } from '../lib/organization-image-ref';
-import OsNavigation from './OsNavigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { BrochureOrganization } from '../lib/event-brochure';
 import type { CatalogEntry, OrganizationKind } from '../lib/presentation-organizations';
@@ -68,8 +67,6 @@ export default function OrganizationCatalog({ kind }: { kind: OrganizationKind }
   }
 
   return <main>
-    <header><a className="brand brand-link" href="/os">BONAIRE<span> OS.</span></a></header>
-    <OsNavigation active={module} />
     <section className="hero"><h1>{label}</h1></section>
     <form className="brochure-form" onSubmit={save}>
       <fieldset disabled={busy}>
