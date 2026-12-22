@@ -74,18 +74,17 @@
   .documents-heading { @apply mb-3 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3; }
   .documents-heading h2 { @apply m-0 text-lg font-semibold; }
   .documents-heading p { @apply mt-1 mb-0; }
-  .document-list { @apply divide-y divide-border overflow-hidden rounded-xl border border-border bg-card; }
-  .document-row { @apply flex min-w-0 items-center gap-3 px-3 py-3 no-underline transition-colors hover:bg-secondary/70; }
-  .document-icon { @apply flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground; }
-  .document-icon.sheet { @apply bg-emerald-50 text-emerald-700; }
-  .document-icon.slides { @apply bg-orange-50 text-orange-700; }
-  .document-icon.pdf { @apply bg-red-50 text-red-700; }
-  .document-icon.doc { @apply bg-blue-50 text-blue-700; }
-  .document-icon.image { @apply bg-violet-50 text-violet-700; }
-  .document-name { @apply flex min-w-0 flex-1 flex-col gap-0.5 break-words text-sm font-medium; }
-  .document-name small { @apply text-xs font-normal text-muted-foreground; }
+  .document-table { @apply min-w-[520px]; }
+  .document-table th:first-child, .document-table td:first-child { @apply w-[75%]; }
+  .document-row-link { @apply inline-flex min-w-0 items-center gap-2.5 text-left font-semibold text-foreground no-underline hover:underline; }
+  .document-row-link span:nth-child(2) { @apply min-w-0 break-words; }
+  .document-icon-inline { @apply shrink-0 text-muted-foreground; }
+  .document-icon-inline.sheet { @apply text-emerald-700; }
+  .document-icon-inline.slides { @apply text-orange-700; }
+  .document-icon-inline.pdf { @apply text-red-700; }
+  .document-icon-inline.doc { @apply text-blue-700; }
+  .document-icon-inline.image { @apply text-violet-700; }
   .document-open { @apply shrink-0 text-muted-foreground; }
-  .documents-empty { @apply rounded-lg border border-dashed border-border px-4 py-5; }
   .file { @apply flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-sm font-medium no-underline break-words hover:border-primary; }
   .file + .file { @apply mt-2; }
   .eventgrid .file + .file { @apply mt-0; }
