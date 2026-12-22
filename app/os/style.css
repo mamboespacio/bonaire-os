@@ -59,6 +59,12 @@
   .toolbar h2 { @apply m-0; }
   .toolbar input { @apply max-w-[380px] flex-1; }
   .toolbar button { @apply shrink-0; }
+  .event-list-wrap { @apply my-3; }
+  .event-table { @apply min-w-[680px]; }
+  .event-table th, .event-table td { @apply text-left align-middle; }
+  .event-table th:last-child, .event-table td:last-child { @apply text-right; }
+  .event-row-link { @apply inline-flex max-w-full items-center gap-2 text-left font-semibold text-foreground underline-offset-4 hover:underline; }
+  .event-row-link span { @apply shrink-0 text-muted-foreground; }
   .eventgrid { @apply grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3; }
   .event { @apply flex min-w-0 flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary hover:bg-primary/5; }
   .event strong { @apply text-base font-semibold leading-snug tracking-tight break-words; }
