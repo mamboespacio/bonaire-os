@@ -10,9 +10,10 @@ export function eventRoot() {
 }
 
 export function isEventFolder(file: FileEntry) {
+  // Operaciones contiene exclusivamente carpetas de eventos y algunas carpetas
+  // administrativas que no deben aparecer en el archivo.
   return file.mimeType === folderMime &&
-    (file.appProperties?.bonaireEvent === '1' || /bonaire|\bBA\b|\bPDE\b|casa futuro|montevideo/i.test(file.name)) &&
-    !/^00|^01 — Templates|stock|producci[oó]n|^bonaire os$/i.test(file.name);
+    !/^00\s*[—-]\s*Templates$|^01\s*[—-]\s*Templates$|^stock$|^bonaire os$/i.test(file.name);
 }
 
 export async function requireEvent(token: string, id: string) {
